@@ -1,0 +1,186 @@
+import XCTest
+#if canImport(PorcupineCore)
+@testable import PorcupineCore
+#else
+@testable import Porcupine
+#endif
+
+final class QuillTests: XCTestCase {
+    private func hookRoom() -> LevelData {
+        Rooms.build { b in
+            b.flat(3000)
+            b.hook(Vec2(700, 190))
+        }
+    }
+
+    func testHookAttachesWithinRangeAndSwings() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 520
+        w.settleOnGround()
+        w.player.gs = 340
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.25)
+        XCTAssertFalse(w.player.hooked)
+        w.step(InputFrame(moveX: 1, quill: true))
+        w.step(InputFrame(moveX: 1, quill: true))
+        XCTAssertTrue(w.player.hooked)
+        let hook = w.level.hooks[0]
+        let rope = w.player.rope
+        XCTAssertLessThanOrEqual(rope, Tuning.hookRange)
+        for _ in 0..<60 {
+            w.step(InputFrame(moveX: 1, quill: true))
+            if !w.player.hooked { break }
+            XCTAssertLessThanOrEqual(w.player.pos.distance(to: hook), rope + 0.01)
+        }
+    }
+
+    func testReleasingTheHookKeepsTheMomentum() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 520
+        w.settleOnGround()
+        w.player.gs = 340
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.25)
+        w.run(InputFrame(moveX: 1, quill: true), until: { $0.player.hooked && $0.player.pos.x > 700 && $0.player.vel.y > 60 }, limit: 3)
+        XCTAssertTrue(w.player.hooked)
+        let speed = w.player.vel.length
+        w.step(InputFrame(moveX: 1))
+        XCTAssertFalse(w.player.hooked)
+        XCTAssertGreaterThan(w.player.vel.length, speed * 0.98)
+        XCTAssertGreaterThan(w.player.vel.x, 150)
+    }
+
+    func testHookIsOutOfReachBeyondItsRange() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 700 - Tuning.hookRange - 120
+        w.settleOnGround()
+        w.player.quills = 5
+        w.run(InputFrame(jump: true), seconds: 0.1)
+        w.step(InputFrame(quill: true))
+        XCTAssertFalse(w.player.hooked)
+    }
+
+    func testHookAimsAtTheRingAhead() {
+        let level = Rooms.build { b in
+            b.flat(3000)
+            b.hook(Vec2(600, 170))
+            b.hook(Vec2(800, 170))
+        }
+        var w = GameWorld(level: level)
+        w.player.pos = Vec2(705, 80)
+        w.player.grounded = false
+        w.player.vel = Vec2(300, 0)
+        XCTAssertEqual(w.findHook(), 1, "moving right picks the ring ahead even though the other is slightly nearer")
+        w.player.vel = Vec2(-300, 0)
+        XCTAssertEqual(w.findHook(), 0)
+    }
+
+    private func corkRoom() -> LevelData {
+        Rooms.build { b in
+            b.flat(3000)
+            b.box(Vec2(600, 0), width: 40, height: 500, material: .cork)
+            b.box(Vec2(380, 120), width: 40, height: 500, material: .cork)
+            b.box(Vec2(1400, 0), width: 40, height: 500, material: .stone)
+        }
+    }
+
+    func testGripHoldsACorkWallThenLetsGo() {
+        var w = GameWorld(level: corkRoom())
+        w.player.pos.x = 540
+        w.settleOnGround()
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.3)
+        w.run(InputFrame(moveX: 1, quill: true), seconds: 0.05)
+        XCTAssertTrue(w.player.isGripping)
+        let held = w.player.pos
+        w.run(idle, seconds: 1.0)
+        XCTAssertTrue(w.player.isGripping)
+        XCTAssertEqual(w.player.pos.y, held.y, accuracy: 0.001)
+        w.run(idle, seconds: 0.3)
+        XCTAssertFalse(w.player.isGripping, "the grip lasts 1.2 s")
+    }
+
+    func testStoneCannotBeGripped() {
+        var w = GameWorld(level: corkRoom())
+        w.player.pos.x = 1340
+        w.settleOnGround()
+        w.player.quills = 1
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.3)
+        w.run(InputFrame(moveX: 1, quill: true), seconds: 0.05)
+        XCTAssertFalse(w.player.isGripping)
+    }
+
+    func testWallJumpsClimbBetweenTwoCorkWalls() {
+        var w = GameWorld(level: corkRoom())
+        w.player.pos.x = 540
+        w.settleOnGround()
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.3)
+        var highest = 0.0
+        var grips = 0
+        for _ in 0..<(8 * 120) {
+            var input = InputFrame(quill: !w.player.isGripping)
+            if w.player.isGripping && w.player.gripTimer < Tuning.gripTime - 0.1 { input.jump = true }
+            w.step(input)
+            if w.events.contains(.grip) { grips += 1 }
+            highest = max(highest, w.player.pos.y)
+        }
+        XCTAssertGreaterThan(grips, 3)
+        XCTAssertGreaterThan(highest, 420, "alternating walls should carry Pico up the shaft")
+    }
+
+    func testTheSameWallCannotBeGrippedTwiceInARow() {
+        let level = Rooms.build { b in
+            b.flat(3000)
+            b.box(Vec2(600, 0), width: 40, height: 900, material: .cork)
+        }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 540
+        w.settleOnGround()
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.3)
+        var grips = 0
+        for _ in 0..<(5 * 120) {
+            var input = InputFrame(moveX: 1, quill: !w.player.isGripping)
+            if w.player.isGripping && w.player.gripTimer < Tuning.gripTime - 0.1 { input.jump = true }
+            w.step(input)
+            if w.events.contains(.grip) { grips += 1 }
+            if w.player.grounded { break }
+        }
+        XCTAssertEqual(grips, 1)
+    }
+
+    func testBurstCostsAQuillAndWorksOncePerJump() {
+        var w = GameWorld(level: Rooms.flat())
+        w.run(InputFrame(jump: true), seconds: 0.2)
+        w.step(InputFrame(quill: true))
+        XCTAssertTrue(w.events.contains { if case .burst = $0 { return true } else { return false } })
+        XCTAssertEqual(w.player.quills, Tuning.maxQuills - 1)
+        w.step(idle)
+        w.step(InputFrame(quill: true))
+        XCTAssertEqual(w.player.quills, Tuning.maxQuills - 1, "only one burst per jump")
+        w.run(idle, until: { $0.player.grounded })
+        w.run(InputFrame(jump: true), seconds: 0.2)
+        w.step(InputFrame(quill: true))
+        XCTAssertEqual(w.player.quills, Tuning.maxQuills - 2)
+    }
+
+    func testBurstIsRefusedWithOneQuillLeft() {
+        var w = GameWorld(level: Rooms.flat())
+        w.player.quills = 1
+        w.run(InputFrame(jump: true), seconds: 0.2)
+        w.step(InputFrame(quill: true))
+        XCTAssertEqual(w.player.quills, 1)
+        XCTAssertTrue(w.events.contains(.burstDenied))
+    }
+
+    func testBurstBreaksNearbyContraptions() {
+        let level = Rooms.build { b in
+            b.flat(3000)
+            b.enemy(.sawTop, at: Vec2(500, 16), range: 10)
+            b.enemy(.windupMouse, at: Vec2(900, 16), range: 10)
+        }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 436
+        w.settleOnGround()
+        w.run(InputFrame(jump: true), seconds: 0.08)
+        w.step(InputFrame(quill: true))
+        XCTAssertFalse(w.enemies[0].alive)
+        XCTAssertTrue(w.enemies[1].alive)
+    }
+}

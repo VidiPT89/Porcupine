@@ -1,0 +1,97 @@
+import Foundation
+
+/// Every number that shapes how Pico moves lives here.
+enum Tuning {
+    /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
+    static let engineVersion = 1
+
+    // MARK: Time and scale
+    static let stepRate = 120.0
+    static let dt = 1.0 / stepRate
+    static let viewHeight = 400.0
+    static let tile = 32.0
+    static let picoHeight = 44.0
+    static let bodyRadius = 16.0
+
+    // MARK: Running
+    static let maxRunFlat = 360.0
+    static let maxRunDownhill = 520.0
+    static let maxRoll = 620.0
+    static let groundAccel = 520.0
+    static let airAccel = 700.0
+    static let brake = 1600.0
+    static let friction = 420.0
+    static let rollFriction = 90.0
+    static let rollBrake = 320.0
+    /// Rolling friction applies only where the surface normal is at least this upright.
+    static let rollFrictionNormalY = 0.97
+    /// How much of the flat top speed a full vertical climb would take from running legs.
+    static let climbPenalty = 0.9
+    /// Gentle drag that brings a runner back to flat top speed after a descent.
+    static let overspeedDrag = 70.0
+
+    // MARK: Air
+    static let gravity = 1500.0
+    static let jumpSpeed = 640.0
+    static let jumpCutSpeed = 260.0
+    static let maxFallSpeed = 900.0
+
+    // MARK: Slopes
+    static let slopeRun = 450.0
+    static let slopeRollDown = 900.0
+    static let slopeRollUp = 300.0
+    static let stickMinSpeed = 240.0
+    /// Below this vertical normal component a surface counts as steep.
+    static let steepNormalY = 0.7
+    /// Below this the surface is an overhang and slow movers fall off.
+    static let overhangNormalY = 0.05
+    static let slipLockTime = 0.5
+    /// Slopes gentler than this do not drag a standing Pico downhill.
+    static let standSlope = 0.3
+
+    // MARK: Rolling and dash
+    static let rollMinSpeed = 60.0
+    static let unrollSpeed = 30.0
+    static let dashSpeeds = [400.0, 500.0, 600.0]
+    static let dashChargeTimes = [0.18, 0.5, 0.85]
+
+    // MARK: Quill moves
+    static let hookRange = 160.0
+    static let hookMinRope = 56.0
+    static let hookSwingAccel = 260.0
+    static let hookReleaseBoost = 1.06
+    static let gripTime = 1.2
+    static let gripReach = 7.0
+    static let wallJumpOut = 330.0
+    static let wallJumpUp = 600.0
+    static let burstRadius = 78.0
+    static let burstLift = 260.0
+
+    // MARK: Hidden assists
+    static let coyoteTime = 0.1
+    static let jumpBufferTime = 0.12
+    static let cornerCorrection = 6.0
+    static let groundSnap = 14.0
+
+    // MARK: Health
+    static let maxQuills = 5
+    static let chestnutsPerQuill = 20
+    static let invulnerableTime = 1.5
+    static let hurtLockTime = 0.3
+    static let hurtKnockback = Vec2(190, 300)
+    static let respawnQuills = 3
+
+    // MARK: Pickups and powers
+    static let pickupRadius = 22.0
+    static let magnetRadius = 120.0
+    static let powerTime = 10.0
+    static let burrChestnuts = 10
+    static let springSpeed = 820.0
+
+    // MARK: Flow
+    static let flowPerLevel = 1.0
+    static let flowIdleSpeed = 150.0
+    static let flowIdleDecay = 0.7
+    static let flowQuietTime = 2.5
+    static let flowQuietDecay = 0.18
+}
