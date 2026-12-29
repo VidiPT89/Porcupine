@@ -141,4 +141,6 @@ struct LevelData: Codable, Hashable {
     var guide: [Vec2] = []
     var sparkGuides: [[Vec2]] = []
     var boss: String?
+    /// Centre of the showdown machine when it rests.
+    var bossHome = Vec2.zero
 }

@@ -15,7 +15,8 @@ enum L: String, CaseIterable {
     case play, training, settings, tagline
     // Map
     case adventure, world1, world2, world3, world4, world5, world6
-    case levelRidge1
+    case levelRidge1, levelRidge2, levelRidge3
+    case bossKettle
     case locked, bestTime, noTime, sparksFound, lumes, start, back
     // Game
     case pause, paused, resume, restart, exitToMap, exitToHome
@@ -58,7 +59,16 @@ enum Texts {
 
     static let levelKeys: [String: L] = [
         "ridge-1": .levelRidge1,
+        "ridge-2": .levelRidge2,
+        "ridge-3": .levelRidge3,
     ]
+
+    static func bossName(_ kind: String, _ language: Language) -> String {
+        switch kind {
+        case "kettle": return string(.bossKettle, language)
+        default: return ""
+        }
+    }
 
     static func medalName(_ medal: Medal, _ language: Language) -> String {
         let keys: [L] = [.medalNone, .medalBronze, .medalSilver, .medalGold, .medalAmber]
@@ -78,6 +88,9 @@ enum Texts {
         .world5: "Costa dos Gigantes",
         .world6: "A Grande Lanterna",
         .levelRidge1: "Primeiros Passos",
+        .levelRidge2: "Troncos Ocos",
+        .levelRidge3: "O Bule Trovão",
+        .bossKettle: "Bule Trovão",
         .locked: "Fechado",
         .bestTime: "Melhor tempo",
         .noTime: "Sem tempo",
@@ -174,6 +187,9 @@ enum Texts {
         .world5: "Giant's Coast",
         .world6: "The Great Lantern",
         .levelRidge1: "First Steps",
+        .levelRidge2: "Hollow Logs",
+        .levelRidge3: "The Thunder Kettle",
+        .bossKettle: "Thunder Kettle",
         .locked: "Locked",
         .bestTime: "Best time",
         .noTime: "No time yet",

@@ -13,6 +13,8 @@ enum LevelCatalog {
 
     static let levels: [LevelInfo] = [
         LevelInfo(id: "ridge-1", world: 1, index: 0, make: MistyRidge.level1),
+        LevelInfo(id: "ridge-2", world: 1, index: 1, make: MistyRidge.level2),
+        LevelInfo(id: "ridge-3", world: 1, index: 2, make: MistyRidge.level3),
     ]
 
     private static var cache: [String: LevelData] = [:]

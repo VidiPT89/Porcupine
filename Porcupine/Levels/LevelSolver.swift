@@ -64,7 +64,12 @@ struct LevelSolver {
             var s = 0.0
             switch goal {
             case .gate:
-                s = w.player.pos.x
+                s = LevelSolver.progress(w)
+                // A showdown blocks the way: progress there is the damage done, not the distance covered.
+                if let b = w.boss, b.active || b.defeated {
+                    s = b.home.x - abs(w.player.pos.x - (b.home.x - 200)) * 0.2 + Double(b.maxHealth - b.health) * 20_000
+                    if b.defeated { s = w.player.pos.x + Double(b.maxHealth) * 20_000 + 5_000 }
+                }
             case .route:
                 s = Double(n) * 100_000
                 if n < points.count { s -= w.player.pos.distance(to: points[n]) }
@@ -130,6 +135,36 @@ struct LevelSolver {
         }
         LevelSolver.lastFailure = "waypoint \(next) of \(points.count), at (\(Int(world.player.pos.x)), \(Int(world.player.pos.y))) after \(out.count / 120) s"
         return nil
+    }
+
+    /// How far along the level Pico is. Inside a loop the distance travelled around it counts,
+    /// because there the way forward runs backwards for a while.
+    static func progress(_ w: GameWorld) -> Double {
+        let p = w.player.pos
+        var s = p.x
+        for (i, loop) in w.level.loops.enumerated() {
+            let r = loop.radius
+            let d = p - loop.center
+            let inside = abs(d.x) <= r + 8 && d.y > -r - 24 && d.y < r + 24
+            let phase = w.view.loopPhase[i]
+            if !inside {
+                if phase == 1 { s += 3 * r }
+                continue
+            }
+            let angle = atan2(d.y, d.x)
+            if phase == 0 {
+                // From the bottom, up the right side, to the top.
+                var t = angle + Double.pi / 2
+                if t > Double.pi { t -= 2 * Double.pi }
+                if t > 0 { s = loop.center.x + t / Double.pi * 2 * r }
+            } else {
+                // From the top, down the left side, and out along the bottom.
+                var t = angle - Double.pi / 2
+                if t < 0 { t += 2 * Double.pi }
+                s = loop.center.x + 2 * r + min(t, 1.2 * Double.pi) / Double.pi * 2 * r
+            }
+        }
+        return s
     }
 
     /// Replays inputs and reports what the run achieved.

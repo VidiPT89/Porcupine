@@ -261,6 +261,13 @@ struct LevelBuilder {
         data.decor.append(DecorData(kind: kind, position: position, scale: scale))
     }
 
+    /// Places a showdown machine standing on the ground at `x`. The gate stays shut until it is beaten.
+    mutating func boss(_ kind: String, x: Double) {
+        guard let spec = BossSpec.spec(kind) else { return }
+        data.boss = kind
+        data.bossHome = Vec2(x, (groundY(at: x) ?? cursor.y) + spec.radius)
+    }
+
     // MARK: Finish
 
     /// Closes the level: the goal stands at the current cursor and a run-out is added after it.

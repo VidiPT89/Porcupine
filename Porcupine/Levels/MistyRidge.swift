@@ -168,6 +168,181 @@ enum MistyRidge {
         b.step(-(lip2.y - base))
         b.flat(900)
         b.chestnutsOnGround(from: b.x - 240, to: b.x - 20)
-        return b.finish(parTime: 36)
+        return b.finish(parTime: 40)
+    }
+
+    /// Hollow logs, tall trunks and the first real drop.
+    static func level2() -> LevelData {
+        var b = LevelBuilder(id: "ridge-2", world: 1, index: 1)
+
+        // Straight into a slope and a run of hollow logs.
+        b.flat(360)
+        b.chestnutsOnGround(from: 200, to: 340)
+        b.ease(460, -170)
+        b.chestnutsOnGround(from: b.x - 440, to: b.x - 20, spacing: 44)
+        b.flat(120)
+        for k in 0..<3 {
+            let log = Vec2(b.x, b.y)
+            b.box(log + Vec2(0, 56), width: 260, height: 56, material: .wood)
+            b.chestnuts(from: log + Vec2(30, 24), count: 7)
+            if k == 1 { b.chestnuts(from: log + Vec2(40, 138), count: 6) }
+            b.flat(260 + 150)
+        }
+        b.enemyOnGround(.windupMouse, x: b.x - 80, range: 60)
+        b.flat(200)
+
+        // A teapot that spits: its warning comes before every shot.
+        b.hill(300, 60)
+        b.flat(420)
+        b.enemyOnGround(.spitterPot, x: b.x - 120, range: 0)
+        b.chestnutArc(from: Vec2(b.x - 320, b.y + 40), to: Vec2(b.x - 40, b.y + 40), height: 120, count: 8)
+        b.flat(260)
+        b.checkpoint(x: b.x - 120)
+
+        // A tall trunk to climb on the inside. The first spark waits at the top; the ground route passes below.
+        let trunk = Vec2(b.x, b.y)
+        b.box(trunk + Vec2(0, 84), width: 40, height: 420, material: .wood)
+        b.box(trunk + Vec2(150, 84), width: 40, height: 316, material: .wood)
+        b.island(at: trunk + Vec2(190, 400), thickness: 40, material: .wood) { $0.flat(240) }
+        b.chestnuts(from: trunk + Vec2(95, 100), count: 7, step: Vec2(0, 44))
+        b.spark(trunk + Vec2(380, 440))
+        b.data.sparkGuides.append([trunk + Vec2(95, 16), trunk + Vec2(95, 180), trunk + Vec2(95, 330), trunk + Vec2(240, 422), trunk + Vec2(380, 440)])
+        b.flat(760)
+        b.enemyOnGround(.windupMouse, x: trunk.x + 480, range: 110)
+
+        // Two loops, one after the other.
+        b.ease(320, 150)
+        b.flat(220)
+        let drop = b.x
+        b.ease(720, -330)
+        b.chestnutsOnGround(from: drop + 40, to: b.x - 20, spacing: 48)
+        b.flat(60)
+        b.loop(radius: 96)
+        b.flat(120)
+        b.loop(radius: 96)
+        b.flat(360)
+        b.burr(Vec2(b.x - 200, b.y + 22))
+        b.checkpoint(x: b.x - 80)
+
+        // The first real drop: rings carry Pico across. Missing them costs a quill, not the run.
+        let edge = b.y
+        b.launch(radius: 150, angle: 30)
+        let lip = b.cursor
+        b.hook(lip + Vec2(160, 150))
+        b.hook(lip + Vec2(420, 160))
+        b.hook(lip + Vec2(680, 160))
+        b.chestnutArc(from: lip + Vec2(70, 30), to: lip + Vec2(250, 30), height: -50, count: 6)
+        b.chestnutArc(from: lip + Vec2(330, 40), to: lip + Vec2(510, 40), height: -50, count: 6)
+        b.chestnutArc(from: lip + Vec2(590, 40), to: lip + Vec2(770, 40), height: -50, count: 6)
+        // High above the rings, a shelf with the second spark, reached by letting go late.
+        b.island(at: lip + Vec2(800, 200), material: .wood) { $0.flat(180) }
+        b.spark(lip + Vec2(900, 240))
+        b.data.sparkGuides.append([lip + Vec2(160, 70), lip + Vec2(420, 80), lip + Vec2(680, 90), lip + Vec2(840, 226), lip + Vec2(900, 240)])
+        b.gap(900, rise: edge - lip.y)
+        b.flat(420)
+        b.checkpoint(x: b.x - 300)
+
+        // A low gallery under a wooden bridge hides the third spark; the bridge is the quick way.
+        let dip = Vec2(b.x, b.y)
+        b.ease(200, -110)
+        b.flat(420)
+        b.ease(200, 110)
+        b.box(dip + Vec2(120, -44), width: 580, height: 44, material: .wood)
+        b.spark(dip + Vec2(410, -88))
+        b.chestnuts(from: dip + Vec2(250, -86), count: 5)
+        b.chestnuts(from: dip + Vec2(460, -86), count: 5)
+        b.data.sparkGuides.append([dip + Vec2(120, -70), dip + Vec2(410, -90)])
+        b.chestnuts(from: dip + Vec2(160, 26), count: 16)
+        b.flat(300)
+        b.enemy(.umbrella, at: Vec2(b.x - 150, b.y + 170), range: 100)
+
+        // A spring up to the treetops and a last long slope to the gate.
+        b.flat(200)
+        b.spring(at: Vec2(b.x - 60, b.y + 10))
+        b.island(at: Vec2(b.x + 40, b.y + 250), material: .wood) { t in
+            t.flat(200)
+            t.ease(300, -60)
+        }
+        b.chestnuts(from: Vec2(b.x + 70, b.y + 276), count: 6)
+        b.power(.wind, at: Vec2(b.x + 200, b.y + 290))
+        b.flat(620)
+        b.enemyOnGround(.windupMouse, x: b.x - 300, range: 120)
+        b.ease(620, -240)
+        b.chestnutsOnGround(from: b.x - 600, to: b.x - 20, spacing: 48)
+        b.flat(160)
+        b.hill(300, 50)
+        b.flat(400)
+        b.chestnutsOnGround(from: b.x - 240, to: b.x - 20)
+        return b.finish(parTime: 26)
+    }
+
+    /// The climb to the Thunder Kettle, and the showdown itself.
+    static func level3() -> LevelData {
+        var b = LevelBuilder(id: "ridge-3", world: 1, index: 2)
+
+        // Steam vents and spitting teapots on the way up.
+        b.flat(420)
+        b.chestnutsOnGround(from: 200, to: 400)
+        b.ease(400, -120)
+        b.flat(300)
+        b.hazard(.steam, Rect(minX: b.x - 150, minY: b.y, maxX: b.x - 118, maxY: b.y + 70))
+        b.flat(360)
+        b.enemyOnGround(.spitterPot, x: b.x - 140, range: 0)
+        b.chestnutArc(from: Vec2(b.x - 300, b.y + 40), to: Vec2(b.x - 20, b.y + 40), height: 120, count: 8)
+        b.flat(260)
+
+        // Ledges over a row of vents lead to the first spark.
+        let vents = Vec2(b.x, b.y)
+        b.ledge(vents + Vec2(40, 84), width: 110)
+        b.ledge(vents + Vec2(200, 160), width: 110)
+        b.ledge(vents + Vec2(380, 160), width: 110)
+        b.spark(vents + Vec2(435, 210))
+        b.data.sparkGuides.append([vents + Vec2(95, 110), vents + Vec2(255, 186), vents + Vec2(435, 200)])
+        b.flat(620)
+        b.hazard(.steam, Rect(minX: vents.x + 260, minY: vents.y, maxX: vents.x + 292, maxY: vents.y + 70))
+        b.hazard(.steam, Rect(minX: vents.x + 460, minY: vents.y, maxX: vents.x + 492, maxY: vents.y + 70))
+        b.checkpoint(x: b.x - 60)
+
+        // Down through a loop and up a trunk for the second spark.
+        b.ease(300, 140)
+        b.flat(200)
+        let drop = b.x
+        b.ease(700, -320)
+        b.chestnutsOnGround(from: drop + 40, to: b.x - 20, spacing: 48)
+        b.flat(60)
+        b.loop(radius: 96)
+        b.flat(360)
+        let trunk = Vec2(b.x, b.y)
+        b.box(trunk + Vec2(0, 84), width: 40, height: 330, material: .wood)
+        b.box(trunk + Vec2(150, 84), width: 40, height: 216, material: .wood)
+        b.island(at: trunk + Vec2(190, 300), thickness: 40, material: .wood) { $0.flat(220) }
+        b.chestnuts(from: trunk + Vec2(95, 100), count: 5, step: Vec2(0, 44))
+        b.spark(trunk + Vec2(360, 340))
+        b.data.sparkGuides.append([trunk + Vec2(95, 16), trunk + Vec2(95, 230), trunk + Vec2(240, 322), trunk + Vec2(360, 340)])
+        b.flat(720)
+        b.enemyOnGround(.windupMouse, x: trunk.x + 460, range: 100)
+
+        // Rings above a teapot's reach hold the third spark.
+        let floor = b.y
+        b.launch(radius: 150, angle: 32)
+        let lip = b.cursor
+        b.hook(lip + Vec2(150, 150))
+        b.hook(lip + Vec2(400, 165))
+        b.spark(lip + Vec2(560, 150))
+        b.data.sparkGuides.append([lip + Vec2(150, 70), lip + Vec2(400, 85), lip + Vec2(560, 150)])
+        b.chestnutArc(from: lip + Vec2(60, 30), to: lip + Vec2(240, 30), height: -50, count: 6)
+        b.step(-(lip.y - floor) - 50)
+        b.flat(720)
+        b.enemyOnGround(.spitterPot, x: b.x - 380, range: 0)
+        b.ease(220, 50)
+        b.flat(260)
+        b.checkpoint(x: b.x - 120)
+
+        // The arena: level ground, nothing to hide behind, and the Thunder Kettle at the far end.
+        b.ease(260, -60)
+        b.flat(900)
+        b.boss("kettle", x: b.x - 110)
+        b.burr(Vec2(b.x - 760, b.y + 22))
+        return b.finish(parTime: 45)
     }
 }

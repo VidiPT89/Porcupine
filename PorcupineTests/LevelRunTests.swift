@@ -90,7 +90,7 @@ final class LevelRunTests: XCTestCase {
                 table[info.id] = RunCodec.encode(found)
                 print("RECORDED \(info.id): \(String(format: "%.1f", Double(found.count) / 120)) s")
             } else {
-                print("FAILED \(info.id)")
+                print("FAILED \(info.id): \(LevelSolver.lastFailure) goal \(Int(level.goal.x))")
             }
             for (i, guide) in level.sparkGuides.enumerated() {
                 var run: [InputFrame]?
