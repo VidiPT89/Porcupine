@@ -4,7 +4,7 @@ import Foundation
 /// A few are variables so the debug tuning panel can change them while playing; release builds never write them.
 enum Tuning {
     /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
-    static let engineVersion = 1
+    static let engineVersion = 2
 
     // MARK: Time and scale
     static let stepRate = 120.0

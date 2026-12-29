@@ -290,7 +290,10 @@ struct GameView: View {
             options = run.options
         }
         app.resumeRequested = false
-        app.suspend(nil)
+        // A run being picked up stays on file until it ends; a fresh Adventure run replaces whatever was waiting.
+        if resumed == nil, case .adventure = mode { app.suspend(nil) }
+        // The buttons follow the rules of the run, not what Settings say now.
+        input.settings.oneTouch = options.autoRun
         session.language = app.language
         let s = GameScene(level: level, options: options, night: colorScheme == .dark, input: input)
         s.feedback = session
@@ -303,6 +306,7 @@ struct GameView: View {
             // It waits on the pause menu, so the player is ready when it carries on.
             s.running = false
             session.paused = true
+            AudioEngine.shared.setDucked(true)
         }
         if case .timeTrial(let id) = mode {
             ghost = app.ghosts.load(id)
@@ -346,6 +350,8 @@ struct GameView: View {
         session = GameSession()
         AudioEngine.shared.setDucked(false)
         AudioEngine.shared.setFlow(1)
+        // A restart in the middle of a showdown goes back to the world's own music.
+        AudioEngine.shared.playMusic(.world(level?.world ?? 1))
         start()
     }
 

@@ -174,6 +174,7 @@ final class GameScene: SKScene {
             }
         }
         previous = world.player
+        feedback?.gameSceneDidUpdate(self)
     }
 
     /// A little start, used when Pico is woken on the home screen.

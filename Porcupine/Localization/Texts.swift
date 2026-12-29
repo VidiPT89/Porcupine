@@ -199,7 +199,7 @@ enum Texts {
         .quill: "Espinho",
         .skip: "Saltar",
         .modes: "Modos",
-        .timeTrial: "Contra-relógio",
+        .timeTrial: "Contrarrelógio",
         .dailyTrail: "Trilho do Dia",
         .endlessRun: "Corrida sem Fim",
         .showdownRush: "Desafio dos Confrontos",

@@ -39,6 +39,7 @@ struct CollectionView: View {
 
     var body: some View {
         let brand = Brand(dark: scheme == .dark)
+        let trail = Collection.trails[min(max(0, app.save.trail), Collection.trails.count - 1)]
         ZStack {
             brand.background.ignoresSafeArea()
             VStack(spacing: 10) {
@@ -49,10 +50,10 @@ struct CollectionView: View {
                             .frame(width: 190, height: 190)
                             .accessibilityHidden(true)
                         RoundedRectangle(cornerRadius: 3)
-                            .fill(Color(hex: Collection.trails[app.save.trail].colour))
+                            .fill(Color(hex: trail.colour))
                             .frame(width: 120, height: 6)
                             .accessibilityHidden(true)
-                        Text(verbatim: app.t(Collection.trails[app.save.trail].name))
+                        Text(verbatim: app.t(trail.name))
                             .font(.system(.footnote, design: .rounded))
                             .foregroundStyle(brand.secondaryText)
                     }

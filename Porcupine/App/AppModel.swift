@@ -83,7 +83,11 @@ final class AppModel {
            let run = try? JSONDecoder().decode(SuspendedRun.self, from: data),
            run.recording.isCurrent, LevelCatalog.level(run.levelID) != nil {
             suspended = run
+        } else {
+            // A run from another version of the engine cannot be retraced; it is not kept around.
+            try? FileManager.default.removeItem(at: ghosts.directory.appendingPathComponent("run.json"))
         }
+        save.normaliseCosmetics()
         #if DEBUG
         // Opens straight on a screen, for checking layouts: -route home | map | settings | game:<level id>.
         if let i = arguments.firstIndex(of: "-route"), i + 1 < arguments.count {
@@ -267,7 +271,11 @@ final class AppModel {
     /// Leaves an Adventure level; clearing the last level of a world shows its closing scene, once.
     func leaveAdventure(_ id: String, to route: Route) {
         if let edge = worldEdge(id), edge.last, save.record(id).completed, story("outro-\(edge.world)", then: route) { return }
-        go(route)
+        if case .game(.adventure(let next)) = route {
+            startAdventure(next)
+        } else {
+            go(route)
+        }
     }
 
     func finishStory(_ id: String) {
@@ -275,7 +283,11 @@ final class AppModel {
             save.seenScenes.append(id)
             persist()
         }
-        go(afterStory)
+        if case .game(.adventure(let next)) = afterStory {
+            startAdventure(next)
+        } else {
+            go(afterStory)
+        }
     }
 
     func eraseProgress() {

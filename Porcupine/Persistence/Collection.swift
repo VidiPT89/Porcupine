@@ -72,7 +72,7 @@ struct CollectionItem: Hashable {
 enum Collection {
     static let scarves: [CollectionItem] = [
         CollectionItem(name: .scarf0, requirement: .free, colour: 0xE8702A, shade: 0xC2541A),
-        CollectionItem(name: .scarf1, requirement: .lumes(1), colour: 0x2E86C1, shade: 0x1F618D),
+        CollectionItem(name: .scarf1, requirement: .anyLevel, colour: 0x2E86C1, shade: 0x1F618D),
         CollectionItem(name: .scarf2, requirement: .lumes(3), colour: 0x5FA05A, shade: 0x3E7461),
         CollectionItem(name: .scarf3, requirement: .lumes(5), colour: 0xD64545, shade: 0xA93232),
         CollectionItem(name: .scarf4, requirement: .lumes(7), colour: 0xF2C94C, shade: 0xC99A1E),
@@ -159,7 +159,9 @@ extension SaveGame {
     /// Counts a finished Trail of the Day. The streak grows when the day before was also done.
     @discardableResult
     mutating func completeDaily(_ day: DayKey, time: Double, assisted: Bool) -> Bool {
-        if daily.lastDay != day.text {
+        // A day before the last one played (a clock set back, a flight west) leaves the streak alone.
+        let wentBack = DayKey(daily.lastDay).map { day < $0 } ?? false
+        if daily.lastDay != day.text, !wentBack {
             daily.streak = daily.lastDay == day.adding(days: -1).text ? daily.streak + 1 : 1
             daily.lastDay = day.text
             daily.bestStreak = max(daily.bestStreak, daily.streak)

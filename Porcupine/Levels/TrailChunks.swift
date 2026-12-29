@@ -189,8 +189,14 @@ struct DayKey: Hashable, Comparable {
         self.day = day
     }
 
-    /// The day on the player's own calendar.
-    init(date: Date, calendar: Calendar = .current) {
+    /// The day where the player is, always counted in the Gregorian calendar so that it is the same on every device.
+    static var local: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = .current
+        return c
+    }
+
+    init(date: Date, calendar: Calendar = DayKey.local) {
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         self.init(year: c.year ?? 2026, month: c.month ?? 1, day: c.day ?? 1)
     }

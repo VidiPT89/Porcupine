@@ -266,3 +266,24 @@ final class AssistTests: XCTestCase {
         XCTAssertEqual(w.chestnuts, whole.chestnuts)
     }
 }
+
+final class CalendarTests: XCTestCase {
+    /// A device set to another calendar must get the same trail as everyone else.
+    func testTheDayIsTheSameWhateverTheDeviceCalendar() {
+        let date = Date(timeIntervalSince1970: 1_798_545_600)
+        let key = DayKey(date: date)
+        XCTAssertTrue((2026...2027).contains(key.year), "the year is Gregorian, not \(key.year)")
+    }
+
+    func testADayThatGoesBackDoesNotBreakTheStreak() {
+        var save = SaveGame()
+        let d = DayKey(year: 2027, month: 4, day: 10)
+        for i in 0..<5 { save.completeDaily(d.adding(days: i), time: 50, assisted: false) }
+        XCTAssertEqual(save.daily.streak, 5)
+        save.completeDaily(d.adding(days: 3), time: 45, assisted: false)
+        XCTAssertEqual(save.daily.streak, 5)
+        XCTAssertEqual(save.daily.lastDay, d.adding(days: 4).text)
+        save.completeDaily(d.adding(days: 5), time: 50, assisted: false)
+        XCTAssertEqual(save.daily.streak, 6)
+    }
+}
