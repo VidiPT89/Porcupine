@@ -183,4 +183,59 @@ final class QuillTests: XCTestCase {
         XCTAssertFalse(w.enemies[0].alive)
         XCTAssertTrue(w.enemies[1].alive)
     }
+
+    func testAButtonHeldThroughAHitIsNotANewPress() {
+        var w = GameWorld(level: Rooms.flat())
+        w.run(InputFrame(jump: true), seconds: 0.2)
+        w.player.jumpBuffer = 0
+        w.step(InputFrame(quill: true))
+        let afterBurst = w.player.quills
+        w.player.invulnerable = 0
+        w.hurt(from: w.player.pos)
+        XCTAssertEqual(w.player.quills, afterBurst - 1)
+        w.player.burstUsed = false
+        w.run(InputFrame(quill: true), seconds: 1)
+        XCTAssertEqual(w.player.quills, afterBurst - 1, "holding the button through the stun must not burst again")
+    }
+
+    func testGrippingEndsCoyoteTime() {
+        var w = GameWorld(level: corkRoom())
+        w.player.pos.x = 540
+        w.settleOnGround()
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.3)
+        w.run(InputFrame(moveX: 1, quill: true), seconds: 0.05)
+        XCTAssertTrue(w.player.isGripping)
+        XCTAssertEqual(w.player.coyote, 0)
+    }
+
+    func testTappingARingDoesNotFarmFlow() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 600
+        w.settleOnGround()
+        w.run(InputFrame(jump: true), seconds: 0.2)
+        for i in 0..<240 { w.step(InputFrame(quill: i % 6 < 3)) }
+        XCTAssertLessThan(w.flow, 0.5)
+        XCTAssertGreaterThanOrEqual(w.player.quills, Tuning.maxQuills - 1, "at most the one burst a jump allows")
+    }
+
+    func testTheTrainingShaftCanBeClimbed() {
+        let level = TrainingRoom.make()
+        guard let wall = level.chains.first(where: { $0.material == .cork }) else { return XCTFail("no cork") }
+        let shaftX = wall.points.map(\.x).min()!
+        var w = GameWorld(level: level)
+        w.player.pos = Vec2(shaftX + 95, wall.points.map(\.y).min()! - 84 + 40)
+        w.settleOnGround()
+        let floor = w.player.pos.y
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.25)
+        var top = floor
+        for _ in 0..<(6 * 120) {
+            var input = InputFrame(quill: true)
+            if w.player.isGripping && w.player.gripTimer < Tuning.gripTime - 0.08 { input.jump = true }
+            if !w.player.isGripping && w.player.pos.y > floor + 300 { input = InputFrame(moveX: 1) }
+            w.step(input)
+            top = max(top, w.player.pos.y)
+            if w.player.grounded && w.player.pos.y > floor + 280 { break }
+        }
+        XCTAssertTrue(w.player.grounded && w.player.pos.y > floor + 280, "reached \(top - floor) above the floor")
+    }
 }

@@ -30,6 +30,8 @@ struct PlayerState: Hashable {
     var hooked = false
     var hookIndex = -1
     var rope = 0.0
+    var hookTime = 0.0
+    var hookCooldown = 0.0
     var burstUsed = false
     var airJumpUsed = false
     var quills = Tuning.maxQuills
@@ -275,7 +277,10 @@ struct GameWorld {
     mutating func respawn() {
         let quills = max(player.quills, Tuning.respawnQuills)
         let bank = player.chestnutBank
+        let heldJump = player.prevJump, heldQuill = player.prevQuill
         player = PlayerState(pos: respawnPoint + Vec2(0, Tuning.bodyRadius))
+        player.prevJump = heldJump
+        player.prevQuill = heldQuill
         player.quills = quills
         player.chestnutBank = bank
         player.invulnerable = Tuning.invulnerableTime
@@ -302,7 +307,7 @@ struct GameWorld {
     // MARK: Interactions
 
     mutating func interact() {
-        let p = player.pos
+        var p = player.pos
         let d = level
 
         // Chestnuts, with the magnet pulling in a wider circle.
@@ -377,13 +382,16 @@ struct GameWorld {
         for h in d.hazards where h.rect.distance(to: p) < Tuning.bodyRadius - 3 {
             hurt(from: Vec2(h.rect.center.x, p.y))
         }
+        // A hazard may have sent Pico back to a checkpoint; the rest looks at where he is now.
+        p = player.pos
 
         for z in d.zones where z.rect.contains(p) {
             switch z.kind {
             case .updraft:
                 if !player.grounded {
-                    player.vel += z.vector * Tuning.dt
-                    player.vel.y = min(player.vel.y, 520)
+                    // The draft lifts up to a limit but never slows a faster jump or spring launch.
+                    if player.vel.y < 520 { player.vel.y = min(520, player.vel.y + z.vector.y * Tuning.dt) }
+                    player.vel.x = clamp(player.vel.x + z.vector.x * Tuning.dt, -Tuning.maxRoll, Tuning.maxRoll)
                     player.jumping = false
                 }
             case .bouncy:

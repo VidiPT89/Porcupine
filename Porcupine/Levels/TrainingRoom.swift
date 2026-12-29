@@ -55,14 +55,13 @@ enum TrainingRoom {
 
         // A cork shaft to climb with grips and wall jumps.
         let shaftX = b.x
-        b.box(Vec2(shaftX, b.y), width: 40, height: 330, material: .cork)
-        b.box(Vec2(shaftX + 150, b.y + 70), width: 40, height: 400, material: .cork)
+        // Pico walks under the hanging wall, then climbs between the two to the shelf on top.
+        b.box(Vec2(shaftX, b.y + 84), width: 40, height: 330, material: .cork)
+        b.box(Vec2(shaftX + 150, b.y), width: 40, height: 300, material: .cork)
         b.island(at: Vec2(shaftX + 190, b.y + 300), thickness: 40) { t in t.flat(260) }
-        b.chestnuts(from: Vec2(shaftX + 95, b.y + 90), count: 6, step: Vec2(0, 44))
+        b.chestnuts(from: Vec2(shaftX + 95, b.y + 90), count: 5, step: Vec2(0, 44))
         b.spark(Vec2(shaftX + 380, b.y + 340))
-        b.flat(40)
-        b.gap(150)
-        b.flat(420)
+        b.flat(610)
 
         // A spring and a last stretch to the gate.
         b.spring(at: Vec2(b.x - 200, b.y + 10))

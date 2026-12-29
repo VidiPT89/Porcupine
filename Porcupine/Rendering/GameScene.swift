@@ -15,7 +15,10 @@ final class GameScene: SKScene {
     /// 1 is full speed; the accessibility setting can slow the whole game down.
     var speedFactor = 1.0
     var running = true {
-        didSet { if running { lastTime = nil } }
+        didSet {
+            // Taps made while stopped must not fire when the run resumes.
+            if running { lastTime = nil; input.releaseAll() }
+        }
     }
     var reducedMotion = false {
         didSet {
@@ -221,9 +224,8 @@ final class GameScene: SKScene {
     override func update(_ currentTime: TimeInterval) {
         let frameDt = min(0.1, currentTime - (lastTime ?? currentTime))
         lastTime = currentTime
-        guard running else { return }
-
         input.poll()
+        guard running else { return }
         accumulator += frameDt * speedFactor
         var steps = 0
         while accumulator >= Tuning.dt && steps < 16 {

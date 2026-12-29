@@ -60,6 +60,8 @@ enum Tuning {
     static let hookMinRope = 56.0
     static let hookSwingAccel = 260.0
     static let hookReleaseBoost = 1.06
+    static let hookCooldown = 0.3
+    static let hookMinSwing = 0.22
     static let gripTime = 1.2
     static let gripReach = 7.0
     static let wallJumpOut = 330.0

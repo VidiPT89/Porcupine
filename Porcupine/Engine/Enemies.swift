@@ -54,7 +54,7 @@ extension GameWorld {
         for i in enemies.indices where enemies[i].alive {
             var e = enemies[i]
             // Contraptions far from the action stand still, which also keeps runs cheap to simulate.
-            if abs(e.pos.x - p.x) > 900 { continue }
+            if e.isTrampoline || abs(e.pos.x - p.x) > 900 { continue }
             e.timer += dt
             switch e.kind {
             case .windupMouse:

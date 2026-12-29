@@ -14,15 +14,18 @@ extension GameWorld {
         tickPower(\.magnet, .magnet)
         tickPower(\.wind, .wind)
         tickPower(\.ember, .ember)
+        // Edges are read from the real buttons, so one held through a stun is not a new press afterwards.
+        var jumpPressed = input.jump && !player.prevJump
+        var quillPressed = input.quill && !player.prevQuill
+        player.prevJump = input.jump
+        player.prevQuill = input.quill
+        player.hookCooldown = max(0, player.hookCooldown - dt)
         if player.hurtLock > 0 {
             player.hurtLock -= dt
             input = .none
+            jumpPressed = false
+            quillPressed = false
         }
-
-        let jumpPressed = input.jump && !player.prevJump
-        let quillPressed = input.quill && !player.prevQuill
-        player.prevJump = input.jump
-        player.prevQuill = input.quill
         player.downHeld = input.down
         player.jumpBuffer = jumpPressed ? Tuning.jumpBufferTime : max(0, player.jumpBuffer - dt)
         player.quillBuffer = quillPressed ? 0.15 : max(0, player.quillBuffer - dt)
@@ -391,6 +394,7 @@ extension GameWorld {
     private mutating func useQuill(pressed: Bool, buffered: Bool) -> Bool {
         if let wall = findGripWall(reach: Tuning.gripReach) {
             player.gripTimer = Tuning.gripTime
+            player.coyote = 0
             player.gripNormal = wall.normal
             player.gripChain = terrain.segments[wall.segment].chain
             player.pos = wall.point + wall.normal * Tuning.bodyRadius
@@ -406,10 +410,11 @@ extension GameWorld {
             return true
         }
         guard buffered else { return false }
-        if let h = findHook() {
+        if player.hookCooldown <= 0, let h = findHook() {
             let hp = level.hooks[h]
             let d = player.pos - hp
             player.hooked = true
+            player.hookTime = 0
             player.hookIndex = h
             player.rope = clamp(d.length, Tuning.hookMinRope, Tuning.hookRange)
             // Keep the speed and turn it along the swing.
@@ -425,7 +430,7 @@ extension GameWorld {
         }
         // A press just before reaching a wall or ring is kept for it instead of being spent on a burst.
         guard pressed else { return false }
-        if findGripWall(reach: 44) != nil { return false }
+        if findGripWall(reach: 44) != nil || findHook() != nil { return false }
         if player.burstUsed { return false }
         if player.quills < 2 {
             emit(.burstDenied)
@@ -447,7 +452,7 @@ extension GameWorld {
         let first = player.vel.x != 0 ? sign(player.vel.x) : Double(player.facing)
         for side in [first, -first] {
             let hit = terrain.raycast(from: player.pos, dir: Vec2(side, 0), maxDistance: r + reach, view: view) { s in
-                s.material.isGrippable && abs(s.n.y) < 0.35 && s.chain != chain
+                s.material.isGrippable && s.platform < 0 && abs(s.n.y) < 0.35 && s.chain != chain
             }
             if let hit { return hit }
         }
@@ -489,11 +494,18 @@ extension GameWorld {
             player.curl = .jump
             player.jumpBuffer = 0
             player.coyote = 0
-            player.burstUsed = false
-            addFlow(0.3)
+            player.hookCooldown = Tuning.hookCooldown
+            // Only a real swing earns flow and a fresh burst; quick taps on a ring earn nothing.
+            if player.hookTime >= Tuning.hookMinSwing {
+                player.burstUsed = false
+                addFlow(0.3)
+            } else {
+                player.vel = v * (1 / Tuning.hookReleaseBoost)
+            }
             emit(.hookRelease)
             return
         }
+        player.hookTime += dt
         player.airTime += dt
         let radial = (player.pos - hp).normalized
         if input.moveX != 0 {
