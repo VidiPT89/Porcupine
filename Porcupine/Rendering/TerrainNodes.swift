@@ -46,6 +46,39 @@ final class TerrainNodes {
         }
     }
 
+    private static let sliceWidth = 2048.0
+    private static let bandPoints = 48
+
+    /// Cuts a polygon into vertical slices no wider than `sliceWidth`.
+    private func slices(_ points: [Vec2]) -> [[Vec2]] {
+        guard let x0 = points.map(\.x).min(), let x1 = points.map(\.x).max(), x1 - x0 > Self.sliceWidth * 1.5 else { return [points] }
+        var out: [[Vec2]] = []
+        var left = x0
+        while left < x1 {
+            let right = min(left + Self.sliceWidth, x1)
+            let piece = clip(clip(points, atX: left, keepRight: true), atX: right, keepRight: false)
+            if piece.count >= 3 { out.append(piece) }
+            left = right
+        }
+        return out
+    }
+
+    /// Keeps the part of a polygon on one side of a vertical line.
+    private func clip(_ points: [Vec2], atX x: Double, keepRight: Bool) -> [Vec2] {
+        func inside(_ p: Vec2) -> Bool { keepRight ? p.x >= x : p.x <= x }
+        var out: [Vec2] = []
+        for i in points.indices {
+            let a = points[i], b = points[(i + 1) % points.count]
+            let ina = inside(a), inb = inside(b)
+            if ina { out.append(a) }
+            if ina != inb {
+                let t = (x - a.x) / (b.x - a.x)
+                out.append(Vec2(x, a.y + (b.y - a.y) * t))
+            }
+        }
+        return out
+    }
+
     private func polygon(_ points: [Vec2]) -> CGPath {
         let p = CGMutablePath()
         p.addLines(between: points.map(\.cg))
@@ -55,21 +88,24 @@ final class TerrainNodes {
 
     private func addSolid(_ chain: ChainData, theme: WorldTheme, to parent: SKNode) {
         let colors = theme.surface(chain.material)
-        let path = polygon(chain.points)
 
-        let shadow = SKShapeNode(path: path)
-        shadow.fillColor = SKColor(white: 0, alpha: theme.night ? 0.3 : 0.16)
-        shadow.strokeColor = .clear
-        shadow.position = CGPoint(x: -5, y: -7)
-        shadow.zPosition = Layer.shadow
-        parent.addChild(shadow)
+        // Long ground is drawn in slices, so only the slices on screen cost anything.
+        for piece in slices(chain.points) {
+            let path = polygon(piece)
+            let shadow = SKShapeNode(path: path)
+            shadow.fillColor = SKColor(white: 0, alpha: theme.night ? 0.3 : 0.16)
+            shadow.strokeColor = .clear
+            shadow.position = CGPoint(x: -5, y: -7)
+            shadow.zPosition = Layer.shadow
+            parent.addChild(shadow)
 
-        let fill = SKShapeNode(path: path)
-        fill.fillColor = colors.fill
-        fill.strokeColor = .clear
-        fill.lineWidth = 0
-        fill.zPosition = Layer.terrain
-        parent.addChild(fill)
+            let fill = SKShapeNode(path: path)
+            fill.fillColor = colors.fill
+            fill.strokeColor = .clear
+            fill.lineWidth = 0
+            fill.zPosition = Layer.terrain
+            parent.addChild(fill)
+        }
 
         // A band of surface colour along every face Pico can stand on.
         let pts = chain.points
@@ -114,6 +150,11 @@ final class TerrainNodes {
             if n.y > 0.2 && e.length > 0.5 {
                 if run.isEmpty { run.append(a) }
                 run.append(b)
+                // Long bands are cut too; the next one starts a segment back so no gap shows.
+                if run.count >= Self.bandPoints {
+                    flush()
+                    run = [a, b]
+                }
             } else {
                 flush()
             }
