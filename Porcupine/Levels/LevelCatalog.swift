@@ -9,8 +9,6 @@ struct LevelInfo {
 
 /// Every level of the Adventure, in order.
 enum LevelCatalog {
-    static let worldCount = 6
-
     static let levels: [LevelInfo] = [
         LevelInfo(id: "ridge-1", world: 1, index: 0, make: MistyRidge.level1),
         LevelInfo(id: "ridge-2", world: 1, index: 1, make: MistyRidge.level2),

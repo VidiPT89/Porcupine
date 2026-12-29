@@ -81,7 +81,6 @@ final class GameScene: SKScene {
     private var clock: CGFloat = 0
     private var fxRandom = SeededRandom(seed: 99)
     private var stepDust: CGFloat = 0
-    private var wasBraking = false
 
     init(level: LevelData, options: RunOptions, night: Bool, input: InputController) {
         world = GameWorld(level: level, options: options)

@@ -157,6 +157,7 @@ extension SaveGame {
     }
 
     /// Counts a finished Trail of the Day. The streak grows when the day before was also done.
+    /// Returns true when an earlier time of the same day was beaten.
     @discardableResult
     mutating func completeDaily(_ day: DayKey, time: Double, assisted: Bool) -> Bool {
         // A day before the last one played (a clock set back, a flight west) leaves the streak alone.
@@ -168,8 +169,9 @@ extension SaveGame {
         }
         var newBest = false
         if !assisted, daily.bestTimes[day.text].map({ time < $0 }) ?? true {
+            // The first time of the day is not a record beaten.
+            newBest = daily.bestTimes[day.text] != nil
             daily.bestTimes[day.text] = time
-            newBest = true
         }
         // Only the last two months of daily times are kept.
         if daily.bestTimes.count > 60 {

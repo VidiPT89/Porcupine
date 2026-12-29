@@ -287,3 +287,27 @@ final class CalendarTests: XCTestCase {
         XCTAssertEqual(save.daily.streak, 6)
     }
 }
+
+final class NoticeTests: XCTestCase {
+    func testTheFirstTimeOfADayIsNotARecordBeaten() {
+        var save = SaveGame()
+        let day = DayKey(year: 2026, month: 3, day: 9)
+        XCTAssertFalse(save.completeDaily(day, time: 50, assisted: false))
+        XCTAssertFalse(save.completeDaily(day, time: 55, assisted: false))
+        XCTAssertTrue(save.completeDaily(day, time: 45, assisted: false))
+        XCTAssertFalse(save.completeDaily(day, time: 30, assisted: true), "assisted runs never set a record")
+        XCTAssertEqual(save.daily.bestTimes[day.text], 45)
+    }
+
+    func testGapsUseTheDecimalSeparatorOfTheLanguage() {
+        XCTAssertEqual(Texts.seconds(-1.5, .pt), "1,50 s")
+        XCTAssertEqual(Texts.seconds(0.256, .en), "0.26 s")
+    }
+
+    func testEveryStoryHasLinesInBothLanguages() {
+        for key in L.allCases {
+            XCTAssertNotEqual(Texts.string(key, .pt), key.rawValue, "\(key) has no Portuguese text")
+            XCTAssertNotEqual(Texts.string(key, .en), key.rawValue, "\(key) has no English text")
+        }
+    }
+}

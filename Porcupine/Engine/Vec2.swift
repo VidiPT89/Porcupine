@@ -57,10 +57,6 @@ struct Rect: Hashable, Codable {
         p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY
     }
 
-    func expanded(by m: Double) -> Rect {
-        Rect(minX: minX - m, minY: minY - m, maxX: maxX + m, maxY: maxY + m)
-    }
-
     /// Closest distance from a point to the rectangle; zero inside.
     func distance(to p: Vec2) -> Double {
         let dx = max(minX - p.x, 0, p.x - maxX)

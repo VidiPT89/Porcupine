@@ -194,7 +194,7 @@ final class AppModel {
         return outcome
     }
 
-    /// Records a finished Trail of the Day. Returns true when the time is the best of that day.
+    /// Records a finished Trail of the Day. Returns true when it beat an earlier time of that day.
     @discardableResult
     func recordDaily(_ result: RunResult, day: DayKey) -> Bool {
         let best = save.completeDaily(day, time: result.time, assisted: result.assisted)
@@ -210,8 +210,10 @@ final class AppModel {
     /// Records an Endless Run. Returns true when the distance is a new best.
     @discardableResult
     func recordEndless(_ result: RunResult, distance: Double) -> Bool {
-        let best = !result.assisted && distance > save.stats.endlessBest
-        if best { save.stats.endlessBest = distance }
+        let further = !result.assisted && distance > save.stats.endlessBest
+        // The first run has no earlier distance to beat.
+        let best = further && save.stats.endlessBest > 0
+        if further { save.stats.endlessBest = distance }
         save.stats.chestnuts += result.chestnuts
         save.stats.defeated += result.defeated
         save.stats.playTime += result.time

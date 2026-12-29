@@ -79,7 +79,7 @@ final class DeterminismTests: XCTestCase {
                     XCTFail("seed \(seed): inside the ground at \(p) on step \(w.tick)")
                     return
                 }
-                XCTAssertTrue(level.bounds.expanded(by: 400).contains(p) || p.y < level.bounds.minY,
+                XCTAssertTrue(Rect(minX: level.bounds.minX - 400, minY: level.bounds.minY - 400, maxX: level.bounds.maxX + 400, maxY: level.bounds.maxY + 400).contains(p) || p.y < level.bounds.minY,
                               "seed \(seed): left the level at \(p)")
             }
         }

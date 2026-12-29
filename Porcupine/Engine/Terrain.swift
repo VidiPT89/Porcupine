@@ -29,11 +29,6 @@ struct Segment {
 
     /// Thin surfaces only stop bodies that arrive from the front.
     var isThin: Bool { kind != .solid }
-
-    func closestPoint(to p: Vec2) -> Vec2 {
-        let u = clamp((p - a).dot(t), 0, length)
-        return a + t * u
-    }
 }
 
 struct RayHit {

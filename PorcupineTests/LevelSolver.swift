@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(PorcupineCore)
+@testable import PorcupineCore
+#else
+@testable import Porcupine
+#endif
 
 /// Plays a level by trial and error, to prove that it can be finished and that a spark can be reached.
 /// It tries many short random plans from the current moment, keeps the one that gets furthest

@@ -6,10 +6,10 @@ final class AudioEngine {
     static let shared = AudioEngine()
 
     private let queue = DispatchQueue(label: "dev.ividi.Porcupine.audio", qos: .userInitiated)
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let format = AVAudioFormat(standardFormatWithSampleRate: Synth.rate, channels: 1)!
-    private let effectsMixer = AVAudioMixerNode()
-    private let musicMixer = AVAudioMixerNode()
+    private var effectsMixer = AVAudioMixerNode()
+    private var musicMixer = AVAudioMixerNode()
     private var effectPlayers: [AVAudioPlayerNode] = []
     private var nextPlayer = 0
     private var musicPlayers: [AVAudioPlayerNode] = []
@@ -72,13 +72,6 @@ final class AudioEngine {
         }
     }
 
-    func stopMusic() {
-        queue.async {
-            self.theme = nil
-            self.musicPlayers.forEach { $0.stop() }
-        }
-    }
-
     /// Layers two to four fade in as the Flow rises.
     func setFlow(_ level: Int) {
         queue.async {
@@ -129,9 +122,27 @@ final class AudioEngine {
     private func build() {
         guard !built else { return }
         // Ambient: follows the silent switch and lets the player's own music keep going.
+        wire()
+        for effect in SoundEffect.all {
+            effects[effect] = buffer(effect.samples())
+        }
+        built = true
+        applyVolumes()
+        observe()
+        if ensureRunning() { startMusic() }
+    }
+
+    /// Sets up the session and a fresh engine with its mixers and players.
+    private func wire() {
         try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
 
+        engine = AVAudioEngine()
+        effectsMixer = AVAudioMixerNode()
+        musicMixer = AVAudioMixerNode()
+        effectPlayers = []
+        musicPlayers = []
+        nextPlayer = 0
         engine.attach(effectsMixer)
         engine.attach(musicMixer)
         engine.connect(effectsMixer, to: engine.mainMixerNode, format: format)
@@ -149,13 +160,6 @@ final class AudioEngine {
             p.volume = 0
             musicPlayers.append(p)
         }
-        for effect in SoundEffect.all {
-            effects[effect] = buffer(effect.samples())
-        }
-        built = true
-        applyVolumes()
-        observe()
-        if ensureRunning() { startMusic() }
     }
 
     private func observe() {
@@ -166,19 +170,17 @@ final class AudioEngine {
             self?.resume()
         })
         // Plugging in or removing headphones rebuilds the hardware route and stops the engine.
-        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
+        observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: nil) { [weak self] _ in
             self?.resume()
         })
-        // After the system's audio services restart, the session and the engine have to be set up again.
+        // After the system's audio services restart, the old engine and its players are no longer usable.
         observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
             guard let self else { return }
             self.queue.async {
                 guard self.built else { return }
-                try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
-                self.musicPlayers.forEach { $0.stop() }
-                self.effectPlayers.forEach { $0.stop() }
                 self.engine.stop()
-                self.engine.reset()
+                self.wire()
+                self.applyVolumes()
                 if self.ensureRunning() { self.startMusic() }
             }
         })

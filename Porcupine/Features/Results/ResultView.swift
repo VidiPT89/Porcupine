@@ -62,23 +62,24 @@ struct ResultView: View {
                             .minimumScaleFactor(0.7)
                             .accessibilityAddTraits(.isHeader)
                         if mode == .endless {
-                            row(app.t(.distance), app.t(.metres, Int(distance * progress)), brand, badge: newBest ? app.t(.newBest) : nil)
+                            row(app.t(.distance), brand, badge: newBest ? app.t(.newBest) : nil) { app.t(.metres, Int(distance * $0)) }
                             row(app.t(.bestDistance), app.t(.metres, Int(app.save.stats.endlessBest)), brand)
                         }
-                        row(app.t(.time), Scoring.timeText(result.time * progress), brand,
-                            badge: newBest && mode != .endless ? app.t(.newBest) : nil)
+                        row(app.t(.time), brand, badge: newBest && mode != .endless ? app.t(.newBest) : nil) {
+                            Scoring.timeText(result.time * $0)
+                        }
                         if let ghostTime {
                             let gap = result.time - ghostTime
-                            row(app.t(.ghost), String(format: "%@%.2f s", gap <= 0 ? "-" : "+", abs(gap)), brand)
+                            row(app.t(.ghost), (gap <= 0 ? "\u{2212}" : "+") + Texts.seconds(gap, app.language), brand)
                         }
-                        row(app.t(.chestnuts), "\(Int(Double(result.chestnuts) * progress))", brand)
+                        row(app.t(.chestnuts), brand) { "\(Int((Double(result.chestnuts) * $0).rounded()))" }
                         if !result.sparks.isEmpty {
                             row(app.t(.sparks), "\(result.sparks.filter { $0 }.count) / \(result.sparks.count)", brand)
                         }
                         if case .daily = mode {
                             row(app.t(.streakNow), "\(app.save.dailyStreak(today: app.today))", brand)
                         } else if mode != .endless {
-                            row(app.t(.score), "\(Int(Double(result.score) * progress))", brand)
+                            row(app.t(.score), brand) { "\(Int((Double(result.score) * $0).rounded()))" }
                         }
                         if hasLumes, let medal = outcome.newMedal {
                             HStack(spacing: 6) {
@@ -86,6 +87,18 @@ struct ResultView: View {
                                 Text(verbatim: Texts.medalName(medal, app.language))
                                     .font(.system(.headline, design: .rounded)).foregroundStyle(brand.text)
                             }
+                        }
+                        // The left column has the room; more than two would push the buttons off a small screen.
+                        ForEach(app.freshAchievements.prefix(2), id: \.id) { a in
+                            HStack(spacing: 6) {
+                                Image(systemName: "rosette").foregroundStyle(brand.accent)
+                                Text(verbatim: app.t(.newAchievement, app.t(a.name)))
+                                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(brand.text)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .accessibilityElement(children: .combine)
                         }
                         if result.assisted {
                             Text(verbatim: app.t(.assistedNote))
@@ -102,17 +115,6 @@ struct ResultView: View {
                             lume(1, done: allSparks, app.t(.lumeSparks), brand)
                             lume(2, done: beatTime || app.save.record(level.id).beatTime,
                                  app.t(.lumeTime, Scoring.timeText(Scoring.lumeTime(level))), brand)
-                        }
-                        ForEach(app.freshAchievements.prefix(3), id: \.id) { a in
-                            HStack(spacing: 6) {
-                                Image(systemName: "rosette").foregroundStyle(brand.accent)
-                                Text(verbatim: app.t(.newAchievement, app.t(a.name)))
-                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
-                                    .foregroundStyle(brand.text)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.7)
-                            }
-                            .accessibilityElement(children: .combine)
                         }
                         Spacer(minLength: 4)
                         BigButton(title: app.t(.retry), icon: "arrow.counterclockwise", kind: .primary, identifier: "result.retry") { retry() }
@@ -149,7 +151,12 @@ struct ResultView: View {
         }
     }
 
-    private func row(_ title: String, _ value: String, _ brand: Brand, badge: String? = nil) -> some View {
+    private func row(_ title: String, _ value: String, _ brand: Brand) -> some View {
+        row(title, brand) { _ in value }
+    }
+
+    /// A row whose number counts up as the card appears.
+    private func row(_ title: String, _ brand: Brand, badge: String? = nil, value: @escaping (Double) -> String) -> some View {
         HStack(spacing: 8) {
             Text(verbatim: title).font(.system(.subheadline, design: .rounded)).foregroundStyle(brand.secondaryText)
             Spacer()
@@ -160,7 +167,8 @@ struct ResultView: View {
                     .padding(.horizontal, 7).padding(.vertical, 3)
                     .background(brand.primary, in: Capsule())
             }
-            Text(verbatim: value).font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit()).foregroundStyle(brand.text)
+            CountingText(progress: progress, text: value)
+                .font(.system(.title3, design: .rounded).weight(.bold).monospacedDigit()).foregroundStyle(brand.text)
         }
         .accessibilityElement(children: .combine)
     }
@@ -176,5 +184,20 @@ struct ResultView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(text): \(app.t(done ? .on : .off))"))
+    }
+}
+
+/// Text that follows an animated value, so a number counts up instead of fading from zero to its total.
+private struct CountingText: View, Animatable {
+    var progress: Double
+    let text: (Double) -> String
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Text(verbatim: text(progress))
     }
 }

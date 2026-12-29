@@ -48,7 +48,6 @@ enum PicoColors {
     static let furDark = SKColor(hex: 0x38231A)
     static let belly = SKColor(hex: 0xF3E2C4)
     static let quill = SKColor(hex: 0x1C1512)
-    static let quillTip = SKColor(hex: 0xF5B041)
     static let scarf = SKColor(hex: 0xE8702A)
     static let scarfDark = SKColor(hex: 0xC2541A)
     static let nose = SKColor(hex: 0x1A1210)

@@ -11,7 +11,6 @@ enum Tuning {
     static let dt = 1.0 / stepRate
     static let viewHeight = 400.0
     static let tile = 32.0
-    static let picoHeight = 44.0
     static let bodyRadius = 16.0
 
     // MARK: Running
@@ -47,8 +46,6 @@ enum Tuning {
     /// Below this the surface is an overhang and slow movers fall off.
     static let overhangNormalY = 0.05
     static let slipLockTime = 0.5
-    /// Slopes gentler than this do not drag a standing Pico downhill.
-    static let standSlope = 0.3
 
     // MARK: Rolling and dash
     static let rollMinSpeed = 60.0
@@ -100,7 +97,6 @@ enum Tuning {
     static let chaserMaxLead = 900.0
 
     // MARK: Flow
-    static let flowPerLevel = 1.0
     static let flowIdleSpeed = 150.0
     static let flowIdleDecay = 0.7
     static let flowQuietTime = 2.5

@@ -152,17 +152,7 @@ struct GameView: View {
     @State private var showTuning = false
     #endif
 
-    private var isTraining: Bool { mode == .training }
-
     private var isEndless: Bool { mode == .endless }
-
-    /// The catalogue level being played, when records and a ghost belong to it.
-    private var catalogueID: String? {
-        switch mode {
-        case .adventure(let id), .timeTrial(let id): return id
-        default: return nil
-        }
-    }
 
     private func makeLevel() -> LevelData? {
         switch mode {
@@ -269,7 +259,7 @@ struct GameView: View {
     private var runNote: String? {
         if isEndless { return app.t(.metres, session.metres) }
         if let gap = session.split {
-            return app.t(gap <= 0 ? .aheadOfGhost : .behindGhost, String(format: "%.2f s", abs(gap)))
+            return app.t(gap <= 0 ? .aheadOfGhost : .behindGhost, Texts.seconds(gap, app.language))
         }
         return nil
     }
