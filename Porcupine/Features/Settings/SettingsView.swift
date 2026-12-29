@@ -4,6 +4,11 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @State private var confirmErase = false
+
+    private var inGame: Bool {
+        if case .game = app.route { return true }
+        return false
+    }
     @State private var showPrivacy = false
     @State private var erasedNote = false
     @State private var previewInput = InputController()
@@ -74,20 +79,23 @@ struct SettingsView: View {
                             toggle(app.t(.easyJumps), $app.prefs.easyJumps, brand, hint: app.t(.easyJumpsHint))
                             toggle(app.t(.showTimer), $app.prefs.showTimer, brand)
                         }
-                        section(app.t(.data), brand) {
-                            Button(role: .destructive) {
-                                app.click()
-                                confirmErase = true
-                            } label: {
-                                HStack {
-                                    Image(systemName: "trash.fill")
-                                    Text(verbatim: erasedNote ? app.t(.erased) : app.t(.eraseProgress))
-                                    Spacer()
+                        // Erasing in the middle of a run would leave that run to be saved over an empty file.
+                        if !inGame {
+                            section(app.t(.data), brand) {
+                                Button(role: .destructive) {
+                                    app.click()
+                                    confirmErase = true
+                                } label: {
+                                    HStack {
+                                        Image(systemName: "trash.fill")
+                                        Text(verbatim: erasedNote ? app.t(.erased) : app.t(.eraseProgress))
+                                        Spacer()
+                                    }
+                                    .font(.system(.body, design: .rounded).weight(.semibold))
+                                    .contentShape(Rectangle())
                                 }
-                                .font(.system(.body, design: .rounded).weight(.semibold))
-                                .contentShape(Rectangle())
+                                .accessibilityIdentifier("settings.erase")
                             }
-                            .accessibilityIdentifier("settings.erase")
                         }
                         section(app.t(.about), brand) {
                             HStack {

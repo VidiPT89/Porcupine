@@ -81,6 +81,8 @@ final class GameScene: SKScene {
     private var clock: CGFloat = 0
     private var fxRandom = SeededRandom(seed: 99)
     private var stepDust: CGFloat = 0
+    private var lastBeat = 0
+    private var beatChanged = false
 
     init(level: LevelData, options: RunOptions, night: Bool, input: InputController) {
         world = GameWorld(level: level, options: options)
@@ -335,7 +337,8 @@ final class GameScene: SKScene {
                 continue
             }
             previous = world.player
-            let frame = input.takeFrame()
+            // The sleeping Pico of the home screen ignores controllers and keyboards.
+            let frame = asleep ? InputFrame.none : input.takeFrame()
             world.step(frame)
             recording.append(frame)
             if var g = ghostWorld, g.tick < ghostFrames.count, !g.finished {
@@ -389,7 +392,7 @@ final class GameScene: SKScene {
         let p = g.player
         var pos = p.pos
         if ghostPrevious.distance(to: p.pos) < 60 { pos = Vec2.lerp(ghostPrevious, p.pos, alpha) }
-        node.position = (pos - p.normal * Tuning.bodyRadius).cg
+        node.position = (pos - (p.grounded ? p.normal : .up) * Tuning.bodyRadius).cg
         var pose = PicoPose()
         pose.grounded = p.grounded
         pose.groundSpeed = CGFloat(p.gs) * CGFloat(p.facing)
@@ -404,13 +407,16 @@ final class GameScene: SKScene {
         node.update(pose, dt: dt)
     }
 
+    /// True once every `n` sixtieths of a second, whatever the frame rate of the display.
+    private func every(_ n: Int) -> Bool { beatChanged && lastBeat % n == 0 }
+
     private func renderStorm(dt: CGFloat) {
         guard let storm = stormNode else { return }
         storm.position = CGPoint(x: world.chaserX, y: world.player.pos.y)
         for (i, puff) in storm.children.enumerated() where puff.name == "puff" {
             puff.position.x = CGFloat((i * 53) % 60) - 20 + sin(clock * 2.2 + CGFloat(i) * 1.7) * 26
         }
-        if !reducedMotion && Int(clock * 60) % 2 == 0 {
+        if !reducedMotion && every(2) {
             // Leaves torn loose ahead of the front.
             particles.emit(at: CGPoint(x: world.chaserX + 30, y: world.player.pos.y + CGFloat(fxRandom.range(-260, 300))),
                            velocity: CGVector(dx: fxRandom.range(240, 520), dy: fxRandom.range(-60, 120)),
@@ -504,6 +510,9 @@ final class GameScene: SKScene {
 
     private func render(alpha: Double, dt: CGFloat) {
         clock += dt
+        let beat = Int(clock * 60)
+        beatChanged = beat != lastBeat
+        lastBeat = beat
         let p = world.player
         // Draw between the last two steps, unless Pico was moved a long way at once.
         var shown = p
@@ -511,7 +520,8 @@ final class GameScene: SKScene {
             shown.pos = Vec2.lerp(previous.pos, p.pos, alpha)
         }
 
-        let feet = shown.pos - p.normal * Tuning.bodyRadius
+        // In the air the last ground normal may be stale (after a hit or a spring), so the feet point down.
+        let feet = shown.pos - (p.grounded ? p.normal : .up) * Tuning.bodyRadius
         pico.position = feet.cg
         var pose = PicoPose()
         pose.grounded = p.grounded
@@ -572,7 +582,7 @@ final class GameScene: SKScene {
                                color: theme.surface(.grass).topLight.mixed(with: .white, 0.4), rng: &fxRandom)
             }
         }
-        if !reducedMotion && p.speed > 470 && Int(clock * 60) % 3 == 0 {
+        if !reducedMotion && p.speed > 470 && every(3) {
             // Speed lines streak past at high speed.
             let dir = v.normalized
             let off = CGPoint(x: fxRandom.range(-220, 260), y: fxRandom.range(-120, 160))
@@ -588,14 +598,14 @@ final class GameScene: SKScene {
         trail.color = cosmetics.trail
         trail.update(head: shown.pos.cg, strength: reducedMotion ? 0 : max(flowStrength, speedStrength * 0.6))
 
-        if world.flowLevel == 4 && !reducedMotion && Int(clock * 60) % 4 == 0 {
+        if world.flowLevel == 4 && !reducedMotion && every(4) {
             // Aurora: ribbons of wind in Pico's colours while the Flow is at its peak.
             let off = CGPoint(x: fxRandom.range(-260, 300), y: fxRandom.range(-140, 170))
             particles.emit(at: CGPoint(x: shown.pos.x + off.x, y: shown.pos.y + off.y),
                            velocity: CGVector(dx: -260, dy: 0), color: cosmetics.tip, size: CGFloat(fxRandom.range(50, 110)),
                            life: 0.5, alpha: 0.5, texture: Art.streak, additive: true)
         }
-        if theme.night && !reducedMotion && Int(clock * 60) % 24 == 0 {
+        if theme.night && !reducedMotion && every(24) {
             // Fireflies drift through the night version of every world.
             particles.emit(at: CGPoint(x: shown.pos.x + fxRandom.range(-380, 380), y: shown.pos.y + fxRandom.range(-120, 200)),
                            velocity: CGVector(dx: fxRandom.range(-14, 14), dy: fxRandom.range(4, 20)),
@@ -606,7 +616,7 @@ final class GameScene: SKScene {
         renderGhost(alpha: alpha, dt: dt)
         renderStorm(dt: dt)
         if let b = world.boss { bossNode?.update(b, clock: clock) }
-        if Int(clock * 60) % 3 == 0 {
+        if every(3) {
             for vent in steamVents where abs(vent.midX - shown.pos.x) < 700 {
                 particles.emit(at: CGPoint(x: vent.midX + CGFloat(fxRandom.range(-6, 6)), y: vent.minY + 8),
                                velocity: CGVector(dx: fxRandom.range(-10, 10), dy: Double(vent.height) * 2.6),

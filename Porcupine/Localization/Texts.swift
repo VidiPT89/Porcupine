@@ -31,14 +31,13 @@ enum L: String, CaseIterable {
     case controls, controlSize, controlOpacity, controlInsetX, controlInsetY, leftHanded, oneTouch, oneTouchHint, preview
     case game, speed, speedHint, invincible, invincibleHint, showTimer
     case data, eraseProgress, eraseTitle, eraseMessage, erase, cancel, erased
-    case about, version, github, privacy, privacyBody, close
+    case about, version, privacy, privacyBody, close
     case on, off
     // Controls
-    case jump, quill
     case skip
     // Modes
     case modes, timeTrial, dailyTrail, endlessRun, collection, records, achievements
-    case timeTrialHint, dailyHint, endlessHint, trainingHint, ghost, split, streakDays, today, distance, metres, bestDistance, caughtTitle
+    case timeTrialHint, dailyHint, endlessHint, trainingHint, ghost, streakDays, today, distance, metres, bestDistance, caughtTitle
     case scarves, trails, quillStyles, selected, select, lockedItem, earned
     case statChestnuts, statContraptions, statRuns, statPlayTime, statBestFlow, statLumes, statSparks, statStreak
     case continueRun, easyJumps, easyJumpsHint, saveFailed, announceCheckpoint, announceTired, announceSpark
@@ -189,14 +188,11 @@ enum Texts {
         .erased: "Progresso apagado",
         .about: "Acerca",
         .version: "Versão",
-        .github: "GitHub",
         .privacy: "Política de privacidade",
         .privacyBody: "O Porcupine não recolhe, não transmite nem vende dados. Não tem publicidade, análise de utilização nem rastreio. As definições e o progresso ficam guardados apenas neste dispositivo. Podes apagar o progresso nas Definições, e tudo desaparece ao apagar a app. As ligações para o sítio e para o GitHub abrem serviços externos, com políticas próprias.",
         .close: "Fechar",
         .on: "Ligado",
         .off: "Desligado",
-        .jump: "Salto",
-        .quill: "Espinho",
         .skip: "Saltar",
         .modes: "Modos",
         .timeTrial: "Contrarrelógio",
@@ -210,7 +206,6 @@ enum Texts {
         .endlessHint: "A tempestade vem atrás de ti, cada vez mais depressa. Até onde chegas?",
         .trainingHint: "Uma sala livre com um pouco de tudo.",
         .ghost: "Fantasma",
-        .split: "Parcial",
         .streakDays: "Dias seguidos: %d",
         .today: "Hoje",
         .distance: "Distância",
@@ -266,7 +261,7 @@ enum Texts {
         .reqStreak: "Faz o Trilho do Dia %d dias seguidos",
         .reqFlow: "Chega ao Fluxo x%d",
         .reqMedal: "Ganha uma medalha de %@",
-        .reqLevel: "Conclui o nível %@",
+        .reqLevel: "Conclui %@",
         .reqAnyLevel: "Conclui um nível",
         .reqAllSparks: "Encontra as 3 centelhas de um nível",
         .reqThreeLumes: "Acende os 3 Lumes de um nível",
@@ -405,14 +400,11 @@ enum Texts {
         .erased: "Progress erased",
         .about: "About",
         .version: "Version",
-        .github: "GitHub",
         .privacy: "Privacy policy",
         .privacyBody: "Porcupine does not collect, transmit or sell any data. It has no advertising, analytics or tracking. Settings and progress are stored only on this device. You can erase your progress in Settings, and everything goes when you delete the app. The links to the website and to GitHub open external services with their own policies.",
         .close: "Close",
         .on: "On",
         .off: "Off",
-        .jump: "Jump",
-        .quill: "Quill",
         .skip: "Skip",
         .modes: "Modes",
         .timeTrial: "Time Trial",
@@ -426,7 +418,6 @@ enum Texts {
         .endlessHint: "The storm is behind you, faster and faster. How far can you go?",
         .trainingHint: "A free room with a little of everything.",
         .ghost: "Ghost",
-        .split: "Split",
         .streakDays: "Days in a row: %d",
         .today: "Today",
         .distance: "Distance",
@@ -481,8 +472,8 @@ enum Texts {
         .reqEndless: "Reach %d m in the Endless Run",
         .reqStreak: "Finish the Trail of the Day %d days in a row",
         .reqFlow: "Reach Flow x%d",
-        .reqMedal: "Earn a %@ medal",
-        .reqLevel: "Finish the level %@",
+        .reqMedal: "Earn the %@ medal",
+        .reqLevel: "Finish %@",
         .reqAnyLevel: "Finish a level",
         .reqAllSparks: "Find all 3 sparks in a level",
         .reqThreeLumes: "Light all 3 Lumes of a level",

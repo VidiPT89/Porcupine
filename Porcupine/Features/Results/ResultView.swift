@@ -132,10 +132,11 @@ struct ResultView: View {
             }
             .padding(20)
         }
-        .onAppear { animate() }
+        .task { await animate() }
     }
 
-    private func animate() {
+    /// Runs as a task so the chimes stop if the card is left before they have all played.
+    private func animate() async {
         if reduceMotion {
             progress = 1
             lumesShown = 3
@@ -143,11 +144,11 @@ struct ResultView: View {
         }
         withAnimation(.easeOut(duration: 0.9)) { progress = 1 }
         guard hasLumes else { return }
+        do { try await Task.sleep(for: .seconds(0.5)) } catch { return }
         for i in 1...3 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + Double(i) * 0.3) {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { lumesShown = i }
-                if i == 1 || (i == 2 && allSparks) || (i == 3 && beatTime) { AudioEngine.shared.play(.checkpoint, volume: 0.7) }
-            }
+            do { try await Task.sleep(for: .seconds(0.3)) } catch { return }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { lumesShown = i }
+            if i == 1 || (i == 2 && allSparks) || (i == 3 && beatTime) { AudioEngine.shared.play(.checkpoint, volume: 0.7) }
         }
     }
 

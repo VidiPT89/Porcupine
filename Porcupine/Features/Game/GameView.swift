@@ -10,7 +10,6 @@ final class GameSession: GameSceneDelegate {
     var flowLevel = 1
     var flowFraction = 0.0
     var sparks: [Bool] = []
-    var finished = false
     var paused = false
     /// Remaining and full health of the showdown machine while its fight is on.
     var bossHealth: Int?
@@ -32,6 +31,7 @@ final class GameSession: GameSceneDelegate {
 
     @ObservationIgnored var onFinish: ((GameScene) -> Void)?
     @ObservationIgnored private var stepClock = 0.0
+    @ObservationIgnored private var lastStepTime = 0.0
     @ObservationIgnored var language = Language.en
     @ObservationIgnored private var showdownMusic = false
     @ObservationIgnored private var wasTired = false
@@ -64,6 +64,7 @@ final class GameSession: GameSceneDelegate {
         case .burr: audio.play(.burr); haptics.play(.pickup)
         case .spark: audio.play(.spark); haptics.play(.spark); announce(Texts.string(.announceSpark, language))
         case .power: audio.play(.power)
+        case .powerEnd: audio.play(.hookRelease, volume: 0.6)
         case .shellBroken: audio.play(.bump); haptics.play(.hit)
         case .quillGrown: audio.play(.quillGrown)
         case .hurt:
@@ -106,7 +107,6 @@ final class GameSession: GameSceneDelegate {
         let f = (w.flowFraction * 20).rounded() / 20
         if flowFraction != f { flowFraction = f }
         if sparks != w.sparkTaken { sparks = w.sparkTaken }
-        if finished != w.finished { finished = w.finished }
         if w.options.chaser { let m = Int(w.distance); if metres != m { metres = m } }
 
         if let b = w.boss, b.active, !b.defeated {
@@ -127,12 +127,14 @@ final class GameSession: GameSceneDelegate {
         // Footsteps keep time with Pico's legs.
         let p = w.player
         if p.grounded && !p.isCurled && abs(p.gs) > 80 && !w.finished {
-            stepClock += abs(p.gs) / 60 / 46
+            // Measured in game time, so the pace is the same at any frame rate.
+            stepClock += abs(p.gs) * min(0.1, max(0, w.time - lastStepTime)) / 46
             if stepClock >= 1 {
                 stepClock = 0
                 AudioEngine.shared.play(.step, volume: 0.35)
             }
         }
+        lastStepTime = w.time
     }
 }
 
@@ -218,8 +220,10 @@ struct GameView: View {
         .onAppear {
             if scene == nil { start() }
             wire()
-            AudioEngine.shared.playMusic(.world(level?.world ?? 1))
-            AudioEngine.shared.setFlow(1)
+            // A run resumed inside a showdown has already started the showdown music.
+            let fighting = scene?.world.boss.map { $0.active && !$0.defeated } ?? false
+            if !fighting { AudioEngine.shared.playMusic(.world(level?.world ?? 1)) }
+            AudioEngine.shared.setFlow(scene?.world.flowLevel ?? 1)
         }
         .onDisappear {
             // These closures hold the view's state; dropping them lets the scene and its world go.
@@ -316,7 +320,11 @@ struct GameView: View {
 
     /// Connects the scene and the controller to this screen. Undone when the screen goes away.
     private func wire() {
-        input.onPause = { session.paused ? resume() : pause() }
+        input.onPause = {
+            // The pause key does nothing while Settings covers the game.
+            guard !app.showSettings else { return }
+            session.paused ? resume() : pause()
+        }
         session.onFinish = { scene in finish(scene) }
         let current = session
         scene?.onSplit = { [weak current] gap in
@@ -363,7 +371,7 @@ struct GameView: View {
     private func finish(_ scene: GameScene) {
         guard let level, session.result == nil, !session.ending else { return }
         session.ending = true
-        app.suspend(nil)
+        if case .adventure = mode { app.suspend(nil) }
         let result = RunResult(world: scene.world, assisted: session.assisted || app.prefs.assisted || scene.world.options.invincible)
         let current = session
         var outcome = RunOutcome()
@@ -408,7 +416,8 @@ struct GameView: View {
 
     private func leave() {
         session.abandoned = true
-        app.suspend(nil)
+        // Only an Adventure run owns the one kept for the Continue button.
+        if case .adventure = mode { app.suspend(nil) }
         AudioEngine.shared.setDucked(false)
         switch mode {
         case .adventure(let id): app.leaveAdventure(id, to: .map)

@@ -155,8 +155,8 @@ final class CollectionTests: XCTestCase {
 
     func testRequirementTextsFillInTheirNumbers() {
         XCTAssertEqual(Requirement.lumes(5).text(.pt), "Acende 5 Lumes")
-        XCTAssertEqual(Requirement.medal(.gold).text(.en), "Earn a Gold medal")
-        XCTAssertEqual(Requirement.level("ridge-3").text(.pt), "Conclui o nível O Bule Trovão")
+        XCTAssertEqual(Requirement.medal(.gold).text(.en), "Earn the Gold medal")
+        XCTAssertEqual(Requirement.level("ridge-3").text(.pt), "Conclui O Bule Trovão")
     }
 
     func testSelectionsFallBackWhenNoLongerOpen() {
