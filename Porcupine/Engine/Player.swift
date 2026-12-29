@@ -397,7 +397,8 @@ extension GameWorld {
             player.vel = .zero
             player.curl = .none
             player.jumping = false
-            player.facing = wall.normal.x > 0 ? -1 : 1
+            // His back is to the wall, quills dug in, looking where the wall jump will go.
+            player.facing = wall.normal.x > 0 ? 1 : -1
             player.burstUsed = false
             player.airJumpUsed = false
             addFlow(0.1)
