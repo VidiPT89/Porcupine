@@ -1,62 +1,72 @@
+<p align="center"><img src="docs/icon.png" width="160" alt="Porcupine app icon"></p>
+
 # 🦔 Porcupine
 
-> A young porcupine, a valley full of golden rings, and a doctor who wants the light for his machines. A native platform game for iPhone and iPad: run, curl into a ball of quills, and bring the valley back.
+> A sleepy porcupine, a stolen light and a hillside made for rolling. A fast, momentum-driven platformer for iPhone and iPad: run, curl up, hook a branch and never lose your flow.
 
 [![Report Bug](https://img.shields.io/badge/Report-Bug-red)](https://github.com/VidiPT89/Porcupine/issues) [![Request Feature](https://img.shields.io/badge/Request-Feature-blue)](https://github.com/VidiPT89/Porcupine/issues)
 
+<p align="center">
+  <img src="docs/screenshots/home.png" width="400" alt="Home screen">
+  <img src="docs/screenshots/level.png" width="400" alt="Pico at the start of Misty Ridge">
+  <img src="docs/screenshots/map.png" width="400" alt="Adventure map">
+  <img src="docs/screenshots/boss.png" width="400" alt="A showdown with one of Dr. Pega's machines">
+</p>
+
 ## ✨ Features
 
-- ✅ Pico, an original porcupine, runs, jumps, curls and charges a quill dash across handmade side-scrolling acts
-- ✅ Golden rings: a hit scatters them, and a hit with none costs a life; 100 rings give a life back
-- ✅ Four zones, two acts each, and a boss at the end of every zone, up to Dr. Ferrão and his machine
-- ✅ Checkpoints, springs, loops, moving platforms and a stretch underwater, with a clear way through every act
-- ✅ One to three stars for each act, from the rings, the time and the lives left
-- ✅ Time Attack on any act already finished, against the best time on the device
-- ✅ Challenge of the Day: one seeded run per calendar day, the same on every device
-- ✅ Coats and trails to unlock with stars; they are cosmetic and never change the run
-- ✅ A short opening presentation, then straight into the game
+- ✅ Momentum you can feel: slopes, curves and full loops, where going down gives speed and going up costs it
+- ✅ Pico's own moves: roll, charged dash, wall grip, quill hook and quill burst
+- ✅ Quills are both health and power: five on Pico's back, regrown by collecting chestnuts, with no lives and no game over
+- ✅ Two worlds and six handmade levels inspired by Portuguese landscapes, each world ending in a showdown
+- ✅ More than one way through every level, with three hidden sparks to find
+- ✅ Flow: chain moves without stopping and the music, the colours and Pico's trail grow with you
+- ✅ Time Trial against your own ghost, with four medals per level
+- ✅ Trail of the Day: one seeded level per calendar day, the same on every device, with a streak of days
+- ✅ Endless Run, with a storm on your heels, and a Training room
+- ✅ Scarves, trails and quill styles to unlock, records and achievements; cosmetics never change the physics
+- ✅ Touch controls you can resize and move, left-handed and one-touch modes, game controllers and iPad keyboards
+- ✅ Continue an Adventure run that was interrupted when the app closed
+- ✅ A short opening presentation, then straight into the home screen
 - ✅ Language in Settings: Português (PT-PT) and English, independent of the system language
-- ✅ Dark mode, Light mode and System mode, in Settings
+- ✅ Dark mode, Light mode and System mode, in Settings; the worlds turn from day to night with them
 - ✅ Colour identity taken from [ividi.dev](https://ividi.dev/): burnt orange, amber and near-black
-- ✅ Synthesised music and sound (no audio files) and haptic feedback, each optional
-- ✅ VoiceOver labels, Reduce Motion support, and layouts for iPhone and iPad
+- ✅ Synthesised music and sound (no audio files) and haptic feedback, all optional
+- ✅ Accessibility options: slower game speed, invincibility and forgiving jumps, VoiceOver labels in every menu and Reduce Motion support
 - ✅ Offline play, no accounts, no ads and no analytics
 
 ## 🛠️ Tech Stack
 
-| Category     | Technology                                           |
-| ------------ | ---------------------------------------------------- |
-| Language     | Swift                                                |
-| UI           | SwiftUI                                              |
-| Game scene   | SpriteKit                                            |
-| Architecture | Observation, with a UI-free, fixed-step rules engine |
-| Physics      | Custom engine at 120 steps per second                |
-| Audio        | AVAudioEngine, synthesised, no audio files           |
-| Haptics      | Core Haptics                                         |
-| Storage      | UserDefaults, on device                              |
-| Project      | XcodeGen                                             |
-| Min. iOS     | 17.0, iPhone and iPad                                |
+| Category     | Technology                                             |
+| ------------ | ------------------------------------------------------ |
+| Language     | Swift                                                  |
+| UI           | SwiftUI and SpriteKit                                  |
+| Architecture | Observation, with a UI-free, fixed-step game engine    |
+| Physics      | Custom 2D engine at 120 steps per second               |
+| Audio        | AVAudioEngine, synthesised, no audio files             |
+| Haptics      | Core Haptics                                           |
+| Controllers  | GameController                                         |
+| Storage      | JSON and UserDefaults, on device                       |
+| Project      | XcodeGen                                               |
+| Min. iOS     | 17.0, iPhone and iPad                                  |
 
 ## 🚀 Quick Start
 
-**Requirements:** Xcode 15 or later, iOS 17 or later.
+### Prerequisites
 
-1. Clone the repository:
+- macOS with Xcode 16+
+- iOS 17+ simulator or device
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen) only if you change `project.yml` (`brew install xcodegen`)
 
-   ```bash
-   git clone https://github.com/VidiPT89/Porcupine.git
-   cd Porcupine
-   ```
+### Installation
 
-2. Open the project:
+```bash
+git clone https://github.com/VidiPT89/Porcupine.git
+cd Porcupine
+open Porcupine.xcodeproj
+```
 
-   ```bash
-   open Porcupine.xcodeproj
-   ```
-
-3. Select the `Porcupine` scheme and run with `⌘R`.
-
-For a physical device, set your own team in `DEVELOPMENT_TEAM` in `project.yml` (then `xcodegen generate`) or under Signing & Capabilities.
+Select the `Porcupine` scheme and run with `⌘R`. For a physical device, set your own team in `DEVELOPMENT_TEAM` in `project.yml` (then `xcodegen generate`) or under Signing & Capabilities.
 
 To build without signing:
 
@@ -67,27 +77,25 @@ xcodebuild -project Porcupine.xcodeproj -scheme Porcupine \
 
 ## 📖 Usage
 
-From home, tap **Play** to continue the valley, or open the **Valley Map** and pick an act you have already opened. On the left of the screen, move. On the right, jump: a short tap is a low hop, a held press is a high jump. Crouch, hold jump to charge, and release for a quill dash. In the air, jump again for a quill strike.
+Rest your left thumb anywhere on the left side of the screen to run, and pull down to curl into a ball. On the right, **Jump** goes higher the longer you hold it, and **Quill** grips a wall, hooks a ring or bursts, depending on where Pico is. Standing still, hold down and release to dash.
 
-Rings are your guard. A hit scatters them, and you have a moment to gather them back. A hit with no rings costs a life and returns you to the last checkpoint. Reach the valley gate to finish the act and earn up to three stars.
-
-**Time Attack** races an act you have already finished. **Challenge of the Day** is one seeded run for the calendar day. **Collection** shows every coat and trail you have opened. **Records** keeps stars, best times and the daily streak on the device. **Settings** is where you choose Português (PT-PT) or English, and Dark, Light or System appearance, plus music, sound, haptics and the side of the controls.
+**Adventure** follows Pico through Misty Ridge and the Tilework Quarter to win back the light stolen by Dr. Pega. **Time Trial** races your best ghost. **Trail of the Day** brings one new level every day. **Endless Run** lasts as long as you stay ahead of the storm. **Collection** holds everything you have unlocked, and **Records** keeps best times and achievements. **Settings** is where you choose Português (PT-PT) or English, Dark, Light or System appearance, sound, haptics, controls and accessibility options, and open the [privacy policy](PRIVACY.md): the game collects no data.
 
 ## 🧪 Testing
 
-The engine, rules, bosses, storage and text catalogue are tested on macOS, without a simulator:
+The engine, levels, storage and text catalogue are tested on macOS, without a simulator:
 
 ```bash
 ./scripts/test.sh
 ```
 
-The checks cover running, jumping, the quill dash, rings, lives, checkpoints, stars, each boss, the daily challenge for a given date, old saves, and that every user-facing string exists in both languages.
+The checks cover movement, slopes and loops, the quill moves, health and flow, the showdowns, that every level can be finished and every spark reached, a full year of daily trails, ghosts, old and damaged saves, and that every user-facing string exists in both languages.
 
-In Xcode, `⌘U` runs those same tests plus interface tests on the simulator: the opening presentation, starting, pausing and leaving a run, switching language and appearance, and the iPad layout.
+In Xcode, `⌘U` runs those same tests plus interface tests on the simulator.
 
 ## 🔒 Privacy
 
-Porcupine collects no personal data. Progress stays on the device. See [PRIVACY.md](PRIVACY.md).
+Porcupine collects no data, has no accounts, ads, analytics or tracking, and makes no network requests. Progress and settings stay on the device. See [PRIVACY.md](PRIVACY.md).
 
 ## 📄 License
 
