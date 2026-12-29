@@ -44,6 +44,10 @@ final class GameScene: SKScene {
     private var terrainNodes: TerrainNodes?
     private var enemyNodes: EnemyNodes?
     private var decor: DecorNodes?
+    private var bossNode: BossNode?
+    private var steamVents: [CGRect] = []
+    private var slowMotion = 0.0
+    private var bossLean: CGFloat = 0
     private let faisca = SKSpriteNode(texture: Art.softDot)
     private let faiscaCore = SKSpriteNode(texture: Art.dot)
     private var faiscaPos = CGPoint.zero
@@ -138,6 +142,7 @@ final class GameScene: SKScene {
     /// Puts Pico just before the gate, to check the end of a level without playing through it.
     func debugWarpToGoal() {
         world.player.pos = world.level.goal + Vec2(-90, 40)
+        if let b = world.boss { world.player.pos = b.home + Vec2(-440, 20) }
         world.player.grounded = false
         world.player.vel = Vec2(300, 0)
         previous = world.player
@@ -160,6 +165,8 @@ final class GameScene: SKScene {
     private func buildVisuals() {
         terrainNodes?.root.removeFromParent()
         enemyNodes?.root.removeFromParent()
+        bossNode?.removeFromParent()
+        bossNode = nil
         decor?.root.removeFromParent()
         backdrop?.root.removeFromParent()
         objectRoot.removeFromParent()
@@ -179,6 +186,12 @@ final class GameScene: SKScene {
         let en = EnemyNodes(world: world)
         worldNode.addChild(en.root)
         enemyNodes = en
+        if let b = world.boss {
+            let node = BossNode(kind: b.kind)
+            worldNode.addChild(node)
+            node.update(b, clock: 0)
+            bossNode = node
+        }
 
         // Night lays a cool tint over the world; lights and Pico's amber tips still glow through it.
         nightTint.color = theme.night ? SKColor(hex: 0x8C9BD6) : .white
@@ -251,6 +264,16 @@ final class GameScene: SKScene {
                 x += 32
             }
         }
+        steamVents = []
+        for h in d.hazards where h.kind == .steam {
+            // A brass nozzle in the ground; the column of steam is drawn with particles.
+            let nozzle = SKShapeNode(rect: CGRect(x: h.rect.minX - 4, y: h.rect.minY - 4, width: h.rect.width + 8, height: 12), cornerRadius: 4)
+            nozzle.fillColor = SKColor(hex: 0x7A5A22)
+            nozzle.strokeColor = SKColor(hex: 0xF0D58A)
+            nozzle.lineWidth = 1.5
+            objectRoot.addChild(nozzle)
+            steamVents.append(CGRect(x: h.rect.minX, y: h.rect.minY, width: h.rect.width, height: h.rect.height))
+        }
         checkpointNodes = d.checkpoints.enumerated().map { i, p in
             let n = CheckpointNode(theme: theme)
             n.position = p.cg
@@ -270,7 +293,13 @@ final class GameScene: SKScene {
         lastTime = currentTime
         input.poll()
         guard running else { return }
-        accumulator += frameDt * speedFactor
+        // The last blow of a showdown plays in slow motion.
+        var pace = speedFactor
+        if slowMotion > 0 {
+            slowMotion -= frameDt
+            pace *= 0.3
+        }
+        accumulator += frameDt * pace
         var steps = 0
         while accumulator >= Tuning.dt && steps < 16 {
             accumulator -= Tuning.dt
@@ -345,6 +374,19 @@ final class GameScene: SKScene {
                             size: 3...7, life: 0.5...0.9, additive: false)
             hitStop = 0.04
             shake = max(shake, 3)
+        case .bossHit:
+            if let b = world.boss {
+                particles.burst(at: b.pos.cg, color: SKColor(hex: 0xF0D58A), amount: 22, speed: 160...460, rng: &fxRandom,
+                                size: 3...8, life: 0.5...0.9, additive: false)
+            }
+            hitStop = 0.06
+            shake = max(shake, 6)
+        case .bossDefeated(let at):
+            particles.burst(at: at.cg, color: SKColor(hex: 0xF0D58A), amount: 60, speed: 120...620, rng: &fxRandom,
+                            size: 3...9, life: 0.7...1.5, gravity: 500, additive: false)
+            particles.burst(at: at.cg, color: SKColor(hex: 0xFFE9B0), amount: 30, speed: 80...380, rng: &fxRandom, life: 0.6...1.2)
+            slowMotion = reducedMotion ? 0 : 0.4
+            shake = max(shake, 8)
         case .goal:
             particles.burst(at: world.level.goal.cg + CGPoint(x: 0, y: 120), color: SKColor(hex: 0xFFE9B0), amount: 40,
                             speed: 120...460, rng: &fxRandom, life: 0.6...1.3, gravity: 120)
@@ -440,6 +482,14 @@ final class GameScene: SKScene {
         }
         updateFaisca(near: shown.pos, dt: dt)
         enemyNodes?.update(world: world, clock: clock)
+        if let b = world.boss { bossNode?.update(b, clock: clock) }
+        if Int(clock * 60) % 3 == 0 {
+            for vent in steamVents where abs(vent.midX - shown.pos.x) < 700 {
+                particles.emit(at: CGPoint(x: vent.midX + CGFloat(fxRandom.range(-6, 6)), y: vent.minY + 8),
+                               velocity: CGVector(dx: fxRandom.range(-10, 10), dy: Double(vent.height) * 2.6),
+                               color: .white, size: 16, life: 0.42, growth: 30, alpha: 0.7, texture: Art.softDot)
+            }
+        }
         decor?.update(pico: feet.cg, speed: CGFloat(v.x), dt: dt)
 
         terrainNodes?.updatePlatforms(world.view.platformOffset)
@@ -450,8 +500,11 @@ final class GameScene: SKScene {
         if dt > 0 {
             cameraModel.update(dt: Double(dt), player: shown, bounds: world.level.bounds, aspect: aspect)
         }
+        // In a showdown the view leans towards the machine, so the on-screen buttons never cover it.
+        let fighting = world.boss.map { $0.active && !$0.defeated } ?? false
+        bossLean += ((fighting ? 150 : 0) - bossLean) * min(1, dt * 2)
         var camPos = cameraModel.center.cg
-        camPos.x += cameraBias.x
+        camPos.x += cameraBias.x + bossLean
         camPos.y += cameraBias.y
         if shake > 0.05 && !reducedMotion {
             camPos.x += CGFloat(fxRandom.range(-1, 1)) * shake

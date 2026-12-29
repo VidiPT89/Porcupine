@@ -12,6 +12,10 @@ final class GameSession: GameSceneDelegate {
     var sparks: [Bool] = []
     var finished = false
     var paused = false
+    /// Remaining and full health of the showdown machine while its fight is on.
+    var bossHealth: Int?
+    var bossMax = 1
+    var bossKind = ""
     var result: RunResult?
     var outcome: RunOutcome?
 
@@ -71,6 +75,12 @@ final class GameSession: GameSceneDelegate {
         if flowFraction != f { flowFraction = f }
         if sparks != w.sparkTaken { sparks = w.sparkTaken }
         if finished != w.finished { finished = w.finished }
+
+        if let b = w.boss, b.active, !b.defeated {
+            if bossHealth != b.health { bossHealth = b.health; bossMax = b.maxHealth; bossKind = b.kind }
+        } else if bossHealth != nil {
+            bossHealth = nil
+        }
 
         // Footsteps keep time with Pico's legs.
         let p = w.player
@@ -330,6 +340,25 @@ struct HUDView: View {
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
+            if let health = session.bossHealth {
+                VStack(spacing: 3) {
+                    Text(verbatim: Texts.bossName(session.bossKind, app.language))
+                        .font(.system(.caption, design: .rounded).weight(.bold))
+                        .foregroundStyle(brand.text)
+                    HStack(spacing: 4) {
+                        ForEach(0..<session.bossMax, id: \.self) { i in
+                            RoundedRectangle(cornerRadius: 3)
+                                .fill(i < health ? brand.primary : brand.text.opacity(0.2))
+                                .frame(width: 26, height: 9)
+                        }
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(brand.surface.opacity(0.78), in: RoundedRectangle(cornerRadius: 12))
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: "\(Texts.bossName(session.bossKind, app.language)): \(health)"))
+            }
             Spacer()
         }
     }

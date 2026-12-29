@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		1E008C777151C4B2468C0B8B /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0906FA732B9759674F440AD /* MapView.swift */; };
+		1EE364020F9CC3F24B7B231A /* BossTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 189FD863D3A3F0BB3D033E57 /* BossTests.swift */; };
 		280616167C2086DDFBD1075A /* Backdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56FC336E1C4125603655E4B5 /* Backdrop.swift */; };
 		2A8705D34995DFD791C307FF /* Effects.swift in Sources */ = {isa = PBXBuildFile; fileRef = C607F10DF8FBF758183683B7 /* Effects.swift */; };
 		2B39D7056D0B2CF3BD694E59 /* QuillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3434F457571E59465C4826C /* QuillTests.swift */; };
@@ -26,6 +27,7 @@
 		549DDDB61EE299E71F7DB42E /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66E92430878ECA07716856B /* RootView.swift */; };
 		57DC243E417E518EA03CD917 /* Results.swift in Sources */ = {isa = PBXBuildFile; fileRef = E124B9C33E22151E1B191041 /* Results.swift */; };
 		5BC65187B191C4AF3237E152 /* Texts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37F2EC8E19E5319DA2256E22 /* Texts.swift */; };
+		5C99E56776FDB6B418506E7B /* BossNode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25C3F9D08F535CAE5D3B1448 /* BossNode.swift */; };
 		62E87EB816434D2C37A15572 /* ResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 953FCC23ECE9C2DD7933E804 /* ResultView.swift */; };
 		681BDE6F4B63DB3BD3E40C30 /* EnemyNodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E1D6B5E5D5694FFAB248D86 /* EnemyNodes.swift */; };
 		6932B7BFA8F87E173C064D8D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 736200817C9E820036DCE688 /* AppModel.swift */; };
@@ -84,7 +86,9 @@
 /* Begin PBXFileReference section */
 		0E1D6B5E5D5694FFAB248D86 /* EnemyNodes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnemyNodes.swift; sourceTree = "<group>"; };
 		12705BBE85A3612D3FB8495E /* InputController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputController.swift; sourceTree = "<group>"; };
+		189FD863D3A3F0BB3D033E57 /* BossTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossTests.swift; sourceTree = "<group>"; };
 		1EA61E2FB26FB84C424BDC86 /* PorcupineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PorcupineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		25C3F9D08F535CAE5D3B1448 /* BossNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossNode.swift; sourceTree = "<group>"; };
 		28D6732D5F6EB1BF1A171E3E /* Vec2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vec2.swift; sourceTree = "<group>"; };
 		2DF0B566FE85753E07CADB43 /* Enemies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enemies.swift; sourceTree = "<group>"; };
 		325046CA76B11E25B53458C5 /* DeterminismTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeterminismTests.swift; sourceTree = "<group>"; };
@@ -259,6 +263,7 @@
 		7E717C384C906E9891772ED1 /* PorcupineTests */ = {
 			isa = PBXGroup;
 			children = (
+				189FD863D3A3F0BB3D033E57 /* BossTests.swift */,
 				325046CA76B11E25B53458C5 /* DeterminismTests.swift */,
 				728F040FD48AAC06646532DD /* LevelRunTests.swift */,
 				946F4076A3E0F9C2231C95A3 /* MovementTests.swift */,
@@ -295,6 +300,7 @@
 			children = (
 				D080D37CD82B3BE2C46C8474 /* Art.swift */,
 				56FC336E1C4125603655E4B5 /* Backdrop.swift */,
+				25C3F9D08F535CAE5D3B1448 /* BossNode.swift */,
 				3F879653459689F1DEFAEDC1 /* DecorNodes.swift */,
 				C607F10DF8FBF758183683B7 /* Effects.swift */,
 				0E1D6B5E5D5694FFAB248D86 /* EnemyNodes.swift */,
@@ -467,6 +473,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1EE364020F9CC3F24B7B231A /* BossTests.swift in Sources */,
 				CA456BCEF8326A34503B6080 /* DeterminismTests.swift in Sources */,
 				3B6A4B91B6BED86A949F4844 /* LevelRunTests.swift in Sources */,
 				D8DE127C918DFB18FD564912 /* MovementTests.swift in Sources */,
@@ -488,6 +495,7 @@
 				52B930F07BC5AFF9A58EF136 /* AudioEngine.swift in Sources */,
 				280616167C2086DDFBD1075A /* Backdrop.swift in Sources */,
 				4A011310687D575F749C7EAC /* Boss.swift in Sources */,
+				5C99E56776FDB6B418506E7B /* BossNode.swift in Sources */,
 				8DEB9CA01DFE46B703867053 /* CameraModel.swift in Sources */,
 				F9A8FD25FCDF8DFA9AC7904E /* Components.swift in Sources */,
 				E9BA286A8BE27D3B13D9C51A /* DecorNodes.swift in Sources */,
