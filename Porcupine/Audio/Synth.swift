@@ -265,6 +265,14 @@ struct MusicTheme: Hashable {
                  [78, 0, 81, 0, 86, 0, 81, 78], [79, 0, 83, 0, 79, 76, 74, 0], [76, 0, 81, 0, 85, 83, 81, 76], [74, 0, 0, 0, 69, 0, 74, 0]],
         bright: 0.6)
 
+    /// A minor, with a lilt, for the alleys of the Tilework Quarter.
+    static let tilework = MusicTheme(
+        bpm: 126,
+        chords: [[45, 48, 52], [50, 53, 57], [52, 56, 59], [45, 48, 52], [53, 57, 60], [48, 52, 55], [50, 53, 57], [52, 56, 59]],
+        melody: [[76, 0, 72, 76, 81, 0, 76, 0], [77, 0, 74, 0, 77, 81, 77, 0], [76, 0, 80, 0, 83, 0, 80, 76], [81, 0, 0, 76, 72, 0, 69, 0],
+                 [84, 0, 81, 0, 77, 0, 81, 84], [79, 0, 76, 0, 72, 76, 79, 0], [77, 0, 74, 77, 81, 0, 77, 74], [76, 0, 80, 0, 76, 0, 0, 0]],
+        bright: 0.5)
+
     /// Faster and in a minor key, for the showdowns.
     static let showdown = MusicTheme(
         bpm: 156,
@@ -275,6 +283,7 @@ struct MusicTheme: Hashable {
 
     static func world(_ world: Int) -> MusicTheme {
         switch world {
+        case 2: return .tilework
         default: return .mistyRidge
         }
     }

@@ -27,6 +27,10 @@ struct BossSpec: Hashable {
         case "kettle":
             return BossSpec(health: 6, radius: 46, arenaWidth: 620, restTime: 0.9, warnTime: 0.9, tiredTime: 2.2,
                             stages: [[.lob], [.wave], [.lob, .wave]])
+        case "tram":
+            // It charges along the rails and has to be jumped; it tires sooner than the kettle but hits harder.
+            return BossSpec(health: 7, radius: 50, arenaWidth: 760, restTime: 0.8, warnTime: 0.9, tiredTime: 2.0,
+                            stages: [[.pounce], [.wave, .pounce], [.pounce, .lob, .wave]])
         default:
             return nil
         }

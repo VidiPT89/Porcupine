@@ -56,6 +56,61 @@ final class BossNode: SKNode {
         }
     }
 
+    private static func tram() -> SKTexture {
+        Art.texture("boss-tram", size: CGSize(width: 180, height: 130)) { c in
+            let yellow = UIColor(hex: 0xF2C94C), dark = UIColor(hex: 0xC99A1E), cream = UIColor(hex: 0xF7F3EA)
+            let iron = UIColor(hex: 0x3A3331), glass = UIColor(hex: 0x9CCBD0)
+            // Pole to the wire, roof, body and skirt.
+            c.setStrokeColor(iron.cgColor)
+            c.setLineWidth(4)
+            c.move(to: CGPoint(x: 10, y: 44))
+            c.addLine(to: CGPoint(x: 40, y: 62))
+            c.strokePath()
+            c.setFillColor(cream.cgColor)
+            c.addPath(CGPath(roundedRect: CGRect(x: -70, y: 36, width: 140, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil))
+            c.fillPath()
+            c.setFillColor(yellow.cgColor)
+            c.addPath(CGPath(roundedRect: CGRect(x: -66, y: -34, width: 132, height: 74), cornerWidth: 12, cornerHeight: 12, transform: nil))
+            c.fillPath()
+            c.setFillColor(dark.cgColor)
+            c.fill(CGRect(x: -66, y: -34, width: 132, height: 14))
+            c.setFillColor(cream.cgColor)
+            c.fill(CGRect(x: -66, y: -8, width: 132, height: 5))
+            // Side windows, and the front one with a scowl (it faces left).
+            c.setFillColor(glass.cgColor)
+            for x in [-12.0, 18.0, 44.0] {
+                c.addPath(CGPath(roundedRect: CGRect(x: x, y: 4, width: 20, height: 26), cornerWidth: 4, cornerHeight: 4, transform: nil))
+            }
+            c.fillPath()
+            c.setFillColor(cream.cgColor)
+            c.addPath(CGPath(roundedRect: CGRect(x: -60, y: 2, width: 40, height: 30), cornerWidth: 6, cornerHeight: 6, transform: nil))
+            c.fillPath()
+            c.setFillColor(UIColor(hex: 0x1A1210).cgColor)
+            c.fillEllipse(in: CGRect(x: -54, y: 8, width: 9, height: 9))
+            c.fillEllipse(in: CGRect(x: -38, y: 8, width: 9, height: 9))
+            c.setStrokeColor(iron.cgColor)
+            c.setLineWidth(3.5)
+            c.setLineCap(.round)
+            c.move(to: CGPoint(x: -58, y: 26))
+            c.addLine(to: CGPoint(x: -44, y: 20))
+            c.move(to: CGPoint(x: -24, y: 26))
+            c.addLine(to: CGPoint(x: -38, y: 20))
+            c.strokePath()
+            // Headlamp, bumper and wheels.
+            c.setFillColor(UIColor(hex: 0xFFE9B0).cgColor)
+            c.fillEllipse(in: CGRect(x: -62, y: -20, width: 12, height: 12))
+            c.setFillColor(iron.cgColor)
+            c.fill(CGRect(x: -76, y: -32, width: 14, height: 8))
+            for x in [-40.0, 40.0] {
+                c.fillEllipse(in: CGRect(x: x - 14, y: -52, width: 28, height: 28))
+            }
+            c.setFillColor(UIColor(hex: 0x8A8F93).cgColor)
+            for x in [-40.0, 40.0] {
+                c.fillEllipse(in: CGRect(x: x - 6, y: -44, width: 12, height: 12))
+            }
+        }
+    }
+
     private static func kettleLid() -> SKTexture {
         Art.texture("boss-kettle-lid", size: CGSize(width: 70, height: 34)) { c in
             c.setFillColor(UIColor(hex: 0x7A5A22).cgColor)
@@ -79,6 +134,11 @@ final class BossNode: SKNode {
         lid.position = CGPoint(x: 0, y: 44)
         lid.zPosition = 1
         addChild(lid)
+        if kind == "tram" {
+            body.texture = BossNode.tram()
+            body.size = CGSize(width: 180, height: 130)
+            lid.isHidden = true
+        }
         alert.setScale(2)
         alert.position = CGPoint(x: 0, y: 96)
         alert.isHidden = true

@@ -15,8 +15,8 @@ enum L: String, CaseIterable {
     case play, training, settings, tagline
     // Map
     case adventure, world1, world2, world3, world4, world5, world6
-    case levelRidge1, levelRidge2, levelRidge3
-    case bossKettle
+    case levelRidge1, levelRidge2, levelRidge3, levelTiles1, levelTiles2, levelTiles3
+    case bossKettle, bossTram
     case locked, bestTime, noTime, sparksFound, lumes, start, back
     // Game
     case pause, paused, resume, restart, exitToMap, exitToHome
@@ -79,11 +79,15 @@ enum Texts {
         "ridge-1": .levelRidge1,
         "ridge-2": .levelRidge2,
         "ridge-3": .levelRidge3,
+        "tiles-1": .levelTiles1,
+        "tiles-2": .levelTiles2,
+        "tiles-3": .levelTiles3,
     ]
 
     static func bossName(_ kind: String, _ language: Language) -> String {
         switch kind {
         case "kettle": return string(.bossKettle, language)
+        case "tram": return string(.bossTram, language)
         default: return ""
         }
     }
@@ -109,6 +113,10 @@ enum Texts {
         .levelRidge2: "Troncos Ocos",
         .levelRidge3: "O Bule Trovão",
         .bossKettle: "Bule Trovão",
+        .levelTiles1: "Ruelas Inclinadas",
+        .levelTiles2: "Por Cima dos Telhados",
+        .levelTiles3: "O Elétrico Louco",
+        .bossTram: "Elétrico Louco",
         .locked: "Fechado",
         .bestTime: "Melhor tempo",
         .noTime: "Sem tempo",
@@ -326,6 +334,10 @@ enum Texts {
         .levelRidge2: "Hollow Logs",
         .levelRidge3: "The Thunder Kettle",
         .bossKettle: "Thunder Kettle",
+        .levelTiles1: "Steep Alleys",
+        .levelTiles2: "Over the Rooftops",
+        .levelTiles3: "The Runaway Tram",
+        .bossTram: "Runaway Tram",
         .locked: "Locked",
         .bestTime: "Best time",
         .noTime: "No time yet",

@@ -59,6 +59,7 @@
 		CA456BCEF8326A34503B6080 /* DeterminismTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 325046CA76B11E25B53458C5 /* DeterminismTests.swift */; };
 		CF42689CE3342219EA662D09 /* StoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD9DDACE7ED0A44883A76463 /* StoryView.swift */; };
 		D3F83D3650925CB6129C37B1 /* LevelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46A25003999A355723F839CC /* LevelCatalog.swift */; };
+		D4B4046DB65F3FDBD5DC04A3 /* TileworkQuarter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D4F390A80016904585607F /* TileworkQuarter.swift */; };
 		D8DE127C918DFB18FD564912 /* MovementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 946F4076A3E0F9C2231C95A3 /* MovementTests.swift */; };
 		DA252B1E6A05D13248B322FD /* TerrainNodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5519DFDF752F7ED19919DA13 /* TerrainNodes.swift */; };
 		E11C8BD7C8ADED74A643AF8D /* Preferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630F27C1B0C86C4F53DC5C6E /* Preferences.swift */; };
@@ -132,6 +133,7 @@
 		94B702EDBF88AD1207A53E64 /* SaveGame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveGame.swift; sourceTree = "<group>"; };
 		953FCC23ECE9C2DD7933E804 /* ResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultView.swift; sourceTree = "<group>"; };
 		96EA373BC415255A62D2E8EA /* TrainingRoom.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingRoom.swift; sourceTree = "<group>"; };
+		98D4F390A80016904585607F /* TileworkQuarter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileworkQuarter.swift; sourceTree = "<group>"; };
 		9EEF0F38E6C085BB477DAB9F /* Input.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Input.swift; sourceTree = "<group>"; };
 		A3560A0296F3AF3F64C90E70 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		A388DECE4193E571C8920622 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -279,6 +281,7 @@
 				D0D28F6F1C130266AED4D9EC /* LevelSolver.swift */,
 				C9BF4FC4B7EB498AD851B748 /* MenuRoom.swift */,
 				819F329FFAA64AEE343144DF /* MistyRidge.swift */,
+				98D4F390A80016904585607F /* TileworkQuarter.swift */,
 				5DFD8BC88729B4AAEBB6D0B9 /* TrailChunks.swift */,
 				96EA373BC415255A62D2E8EA /* TrainingRoom.swift */,
 			);
@@ -597,6 +600,7 @@
 				DA252B1E6A05D13248B322FD /* TerrainNodes.swift in Sources */,
 				5BC65187B191C4AF3237E152 /* Texts.swift in Sources */,
 				F8665A10350E8BD172E4607C /* Theme.swift in Sources */,
+				D4B4046DB65F3FDBD5DC04A3 /* TileworkQuarter.swift in Sources */,
 				4A882D876F8DD35AEEC9A8B3 /* TouchControlsView.swift in Sources */,
 				91627738E9C506947D4E767C /* TrailChunks.swift in Sources */,
 				B29AF10596E9C9CCF5202115 /* TrainingRoom.swift in Sources */,

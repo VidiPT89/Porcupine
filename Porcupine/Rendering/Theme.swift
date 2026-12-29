@@ -76,6 +76,8 @@ struct WorldTheme {
 
     static func make(world: Int, night: Bool) -> WorldTheme {
         switch world {
+        case 2:
+            return night ? tileworkNight : tileworkDay
         default:
             return night ? mistyRidgeNight : mistyRidgeDay
         }
@@ -90,6 +92,27 @@ struct WorldTheme {
         top: SKColor(hex: 0x5FA05A), topLight: SKColor(hex: 0x9CCB6B),
         foliage: SKColor(hex: 0x2F6B4F), accent: SKColor(hex: 0xE8702A),
         ambient: SKColor(hex: 0xFFFFFF, alpha: 0), night: false)
+
+    /// Warm walls and blue tiles under a late-afternoon sky.
+    static let tileworkDay = WorldTheme(
+        skyTop: SKColor(hex: 0x7FB6E6), skyBottom: SKColor(hex: 0xFDE3BC),
+        orb: SKColor(hex: 0xFFF1B8), orbGlow: SKColor(hex: 0xFFC27A),
+        hills: [SKColor(hex: 0xF6DCC0), SKColor(hex: 0xEDB896), SKColor(hex: 0xD98C6A), SKColor(hex: 0xB8644A)],
+        mist: SKColor(hex: 0xFFF6E6, alpha: 0.3),
+        earth: SKColor(hex: 0xE9E4D8), earthShade: SKColor(hex: 0xC9C1AE),
+        top: SKColor(hex: 0x3F74B5), topLight: SKColor(hex: 0x7FA8DA),
+        foliage: SKColor(hex: 0x4E7D5B), accent: SKColor(hex: 0xE8702A),
+        ambient: SKColor(hex: 0xFFFFFF, alpha: 0), night: false)
+
+    static let tileworkNight = WorldTheme(
+        skyTop: SKColor(hex: 0x0E1230), skyBottom: SKColor(hex: 0x40305E),
+        orb: SKColor(hex: 0xF4F1DE), orbGlow: SKColor(hex: 0xB89AD8),
+        hills: [SKColor(hex: 0x3D3560), SKColor(hex: 0x312B50), SKColor(hex: 0x26223F), SKColor(hex: 0x1B182E)],
+        mist: SKColor(hex: 0xC4A8E0, alpha: 0.16),
+        earth: SKColor(hex: 0x7C7A86), earthShade: SKColor(hex: 0x5D5B68),
+        top: SKColor(hex: 0x2A4E80), topLight: SKColor(hex: 0x4F7AB5),
+        foliage: SKColor(hex: 0x27463A), accent: SKColor(hex: 0xF5B041),
+        ambient: SKColor(hex: 0x1A1238, alpha: 0.22), night: true)
 
     static let mistyRidgeNight = WorldTheme(
         skyTop: SKColor(hex: 0x0B1026), skyBottom: SKColor(hex: 0x2B3A5C),

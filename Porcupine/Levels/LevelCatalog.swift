@@ -15,6 +15,9 @@ enum LevelCatalog {
         LevelInfo(id: "ridge-1", world: 1, index: 0, make: MistyRidge.level1),
         LevelInfo(id: "ridge-2", world: 1, index: 1, make: MistyRidge.level2),
         LevelInfo(id: "ridge-3", world: 1, index: 2, make: MistyRidge.level3),
+        LevelInfo(id: "tiles-1", world: 2, index: 0, make: TileworkQuarter.level1),
+        LevelInfo(id: "tiles-2", world: 2, index: 1, make: TileworkQuarter.level2),
+        LevelInfo(id: "tiles-3", world: 2, index: 2, make: TileworkQuarter.level3),
     ]
 
     private static var cache: [String: LevelData] = [:]
