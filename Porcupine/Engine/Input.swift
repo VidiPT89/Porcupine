@@ -85,7 +85,6 @@ enum GameEvent: Equatable {
     case hookAttach(Vec2)
     case hookRelease
     case grip
-    case gripRelease
     case wallJump
     case burst(Vec2)
     case burstDenied
@@ -108,6 +107,5 @@ enum GameEvent: Equatable {
     case enemyAttack(Int)
     case enemyDefeated(EnemyKind, Vec2)
     case bossHit(remaining: Int)
-    case bossPhase(Int)
     case bossDefeated(Vec2)
 }

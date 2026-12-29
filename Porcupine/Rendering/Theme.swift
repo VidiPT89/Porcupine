@@ -132,10 +132,7 @@ struct WorldTheme {
         case .wood: return (n(0x9A6B43), n(0x7A5233), n(0xB98455), n(0xD3A374))
         case .cork: return (n(0xB98A5E), n(0x96693F), n(0xCFA47A), n(0xE2C09C))
         case .tile: return (n(0xE9E4D8), n(0xC9C1AE), n(0x3F74B5), n(0x7FA8DA))
-        case .salt: return (n(0xF2F0EA), n(0xD8D5CC), n(0xFFFFFF), n(0xFFFFFF))
         case .glass: return (n(0xBFE3E6), n(0x9CCBD0), n(0xE4F6F7), n(0xFFFFFF))
-        case .brass: return (n(0xB58A3C), n(0x8E6A2A), n(0xD9B45C), n(0xF0D58A))
-        case .sand: return (n(0xE3C690), n(0xC9A96F), n(0xF0D9A8), n(0xFBEBC8))
         }
     }
 }
