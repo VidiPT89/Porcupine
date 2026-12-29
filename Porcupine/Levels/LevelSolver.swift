@@ -9,6 +9,8 @@ struct LevelSolver {
     var commit = 60
     var maxSeconds = 240.0
     var seed: UInt64 = 7
+    /// Tries the plain plans first and only searches at random when they get nowhere. Much faster on easy ground.
+    var quick = false
 
     enum Goal {
         case gate
@@ -96,12 +98,19 @@ struct LevelSolver {
                 steady(toward: toward, length: horizon, down: true),
                 steady(toward: toward, length: horizon, jump: true, quill: true),
             ]
-            for _ in 0..<trials { plans.append(randomPlan(&rng, toward: toward, length: horizon)) }
+            let steadyCount = plans.count
+            if !quick {
+                for _ in 0..<trials { plans.append(randomPlan(&rng, toward: toward, length: horizon)) }
+            }
+            let startScore = score(world, next, died: false, doneAt: nil)
 
             var best = -Double.infinity
             var bestPlan = plans[0]
             var bestCut = commit
-            for plan in plans {
+            var index = 0
+            while index < plans.count {
+                let plan = plans[index]
+                index += 1
                 var w = world
                 var n = next
                 var died = false
@@ -117,6 +126,10 @@ struct LevelSolver {
                     best = s
                     bestPlan = plan
                     bestCut = doneAt ?? commit
+                }
+                // In quick mode, widen the search only when the plain plans made no headway.
+                if quick && index == steadyCount && plans.count == steadyCount && best < startScore + 60 {
+                    for _ in 0..<trials { plans.append(randomPlan(&rng, toward: toward, length: horizon)) }
                 }
             }
             for f in bestPlan.frames.prefix(bestCut) {

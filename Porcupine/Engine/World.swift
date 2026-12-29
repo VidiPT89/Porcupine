@@ -60,6 +60,8 @@ struct PlayerState: Hashable {
 struct RunOptions: Hashable, Codable {
     var autoRun = false
     var invincible = false
+    /// Endless Run: a storm follows Pico, faster and faster, and the run ends when it catches him.
+    var chaser = false
 }
 
 /// Level data plus everything derived from it that never changes during a run.
@@ -118,6 +120,10 @@ struct GameWorld {
     var checkpoint = -1
     var finished = false
     var finishTick = 0
+    /// Where the storm of the Endless Run has reached.
+    var chaserX = -600.0
+    var caught = false
+    var farthestX = 0.0
     var rng: SeededRandom
 
     var events: [GameEvent] = []
@@ -173,6 +179,7 @@ struct GameWorld {
         stepShots()
         interact()
         updateFlow()
+        stepChaser()
     }
 
     mutating func updatePlatforms() {
@@ -198,6 +205,29 @@ struct GameWorld {
             player.vel = .zero
         }
     }
+
+    // MARK: Endless Run
+
+    static func chaserSpeed(at seconds: Double) -> Double {
+        min(Tuning.chaserMaxSpeed, Tuning.chaserStartSpeed + Tuning.chaserAccel * seconds)
+    }
+
+    mutating func stepChaser() {
+        farthestX = max(farthestX, player.pos.x)
+        guard options.chaser, !finished else { return }
+        chaserX += GameWorld.chaserSpeed(at: Double(tick) * Tuning.dt) * Tuning.dt
+        // It never falls hopelessly behind, so slowing down always matters.
+        chaserX = max(chaserX, player.pos.x - Tuning.chaserMaxLead)
+        if player.pos.x <= chaserX {
+            caught = true
+            finished = true
+            finishTick = tick
+            emit(.caught)
+        }
+    }
+
+    /// Distance covered, in metres (32 points to a metre).
+    var distance: Double { max(0, farthestX - level.start.x) / Tuning.tile }
 
     // MARK: Flow
 

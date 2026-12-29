@@ -100,6 +100,7 @@ enum GameEvent: Equatable {
     case respawn
     case checkpoint(Int)
     case goal
+    case caught
     case spring(Vec2)
     case loop
     case flowLevel(Int)

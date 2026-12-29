@@ -91,6 +91,12 @@ enum Tuning {
     static let burrChestnuts = 10
     static let springSpeed = 820.0
 
+    // MARK: Endless Run
+    static let chaserStartSpeed = 230.0
+    static let chaserAccel = 3.2
+    static let chaserMaxSpeed = 560.0
+    static let chaserMaxLead = 900.0
+
     // MARK: Flow
     static let flowPerLevel = 1.0
     static let flowIdleSpeed = 150.0

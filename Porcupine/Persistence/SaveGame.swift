@@ -32,6 +32,8 @@ struct PlayStats: Codable, Hashable {
     var endlessBest = 0.0
     var hooks = 0
     var loops = 0
+    /// Levels finished without losing a quill.
+    var cleanRuns = 0
 
     init() {}
 
@@ -45,6 +47,7 @@ struct PlayStats: Codable, Hashable {
         endlessBest = (try? c.decode(Double.self, forKey: .endlessBest)) ?? 0
         hooks = (try? c.decode(Int.self, forKey: .hooks)) ?? 0
         loops = (try? c.decode(Int.self, forKey: .loops)) ?? 0
+        cleanRuns = (try? c.decode(Int.self, forKey: .cleanRuns)) ?? 0
     }
 }
 
@@ -137,6 +140,7 @@ struct SaveGame: Codable, Hashable {
         stats.runs += 1
         stats.playTime += result.time
         stats.bestFlow = max(stats.bestFlow, result.bestFlow)
+        if result.hits == 0 && !result.assisted { stats.cleanRuns += 1 }
         return outcome
     }
 }
