@@ -1,0 +1,91 @@
+name: Porcupine
+options:
+  bundleIdPrefix: dev.ividi
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: 1.0.0
+    CURRENT_PROJECT_VERSION: 1
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+targets:
+  Porcupine:
+    type: application
+    platform: iOS
+    sources:
+      - path: Porcupine
+        excludes:
+          - Info.plist
+    info:
+      path: Porcupine/Info.plist
+      properties:
+        CFBundleDisplayName: Porcupine
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, pt-PT]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.action-games
+        ITSAppUsesNonExemptEncryption: false
+        CADisableMinimumFrameDurationOnPhone: true
+        GCSupportsControllerUserInteraction: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.Porcupine
+        PRODUCT_NAME: Porcupine
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ENABLE_PREVIEWS: true
+  PorcupineTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [PorcupineTests]
+    dependencies:
+      - target: Porcupine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.PorcupineTests
+        GENERATE_INFOPLIST_FILE: true
+  PorcupineUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [PorcupineUITests]
+    dependencies:
+      - target: Porcupine
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.ividi.PorcupineUITests
+        GENERATE_INFOPLIST_FILE: true
+schemes:
+  Porcupine:
+    build:
+      targets:
+        Porcupine: all
+        PorcupineTests: [test]
+        PorcupineUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - PorcupineTests
+        - PorcupineUITests
+    archive:
+      config: Release
