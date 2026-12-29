@@ -134,6 +134,17 @@ final class GameScene: SKScene {
         input.viewSize = size
     }
 
+    #if DEBUG
+    /// Puts Pico just before the gate, to check the end of a level without playing through it.
+    func debugWarpToGoal() {
+        world.player.pos = world.level.goal + Vec2(-90, 40)
+        world.player.grounded = false
+        world.player.vel = Vec2(300, 0)
+        previous = world.player
+        cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
+    }
+    #endif
+
     /// A little start, used when Pico is woken on the home screen.
     func wake() {
         pico.impulse(5)

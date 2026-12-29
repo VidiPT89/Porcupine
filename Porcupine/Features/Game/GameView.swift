@@ -175,6 +175,11 @@ struct GameView: View {
         session.onFinish = { scene in finish(scene) }
         scene = s
         generation += 1
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-warp") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { s.debugWarpToGoal() }
+        }
+        #endif
     }
 
     private func restart() {
