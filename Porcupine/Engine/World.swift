@@ -64,6 +64,20 @@ struct RunOptions: Hashable, Codable {
     var invincible = false
     /// Endless Run: a storm follows Pico, faster and faster, and the run ends when it catches him.
     var chaser = false
+    /// Wider windows for jumping late off an edge and early before landing.
+    var easyJumps = false
+}
+
+extension RunOptions {
+    /// Options written by an earlier version may lack the newer ones.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init()
+        autoRun = try c.decodeIfPresent(Bool.self, forKey: .autoRun) ?? false
+        invincible = try c.decodeIfPresent(Bool.self, forKey: .invincible) ?? false
+        chaser = try c.decodeIfPresent(Bool.self, forKey: .chaser) ?? false
+        easyJumps = try c.decodeIfPresent(Bool.self, forKey: .easyJumps) ?? false
+    }
 }
 
 /// Level data plus everything derived from it that never changes during a run.

@@ -32,6 +32,15 @@ final class GameSession: GameSceneDelegate {
 
     @ObservationIgnored var onFinish: ((GameScene) -> Void)?
     @ObservationIgnored private var stepClock = 0.0
+    @ObservationIgnored var language = Language.en
+    @ObservationIgnored private var showdownMusic = false
+    @ObservationIgnored private var wasTired = false
+
+    /// Spoken by VoiceOver, for what is otherwise only seen or heard as a sound.
+    private func announce(_ text: String) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
 
     func gameScene(_ scene: GameScene, didEmit event: GameEvent) {
         let audio = AudioEngine.shared
@@ -53,20 +62,28 @@ final class GameSession: GameSceneDelegate {
         case .burstDenied: audio.play(.burstDenied)
         case .chestnut(_, let streak): audio.play(.chestnut((streak - 1) % SoundEffect.scale.count), volume: 0.8)
         case .burr: audio.play(.burr); haptics.play(.pickup)
-        case .spark: audio.play(.spark); haptics.play(.spark)
+        case .spark: audio.play(.spark); haptics.play(.spark); announce(Texts.string(.announceSpark, language))
         case .power: audio.play(.power)
         case .shellBroken: audio.play(.bump); haptics.play(.hit)
         case .quillGrown: audio.play(.quillGrown)
-        case .hurt: audio.play(.hurt); haptics.play(.hit)
+        case .hurt:
+            audio.play(.hurt)
+            haptics.play(.hit)
+            announce(Texts.format(.quillsCount, language, scene.world.player.quills))
         case .respawn: audio.play(.respawn)
-        case .checkpoint: audio.play(.checkpoint); haptics.play(.checkpoint)
+        case .checkpoint:
+            audio.play(.checkpoint)
+            haptics.play(.checkpoint)
+            announce(Texts.string(.announceCheckpoint, language))
         case .goal:
             audio.play(.goal)
             haptics.play(.victory)
+            announce(Texts.string(.levelComplete, language))
             onFinish?(scene)
         case .caught:
             audio.play(.hurt)
             haptics.play(.hit)
+            announce(Texts.string(.caughtTitle, language))
             onFinish?(scene)
         case .spring: audio.play(.spring); haptics.play(.land(600))
         case .flowLevel(let level):
@@ -97,6 +114,15 @@ final class GameSession: GameSceneDelegate {
         } else if bossHealth != nil {
             bossHealth = nil
         }
+
+        let fighting = w.boss.map { $0.active && !$0.defeated } ?? false
+        if fighting != showdownMusic {
+            showdownMusic = fighting
+            AudioEngine.shared.playMusic(fighting ? .showdown : .world(w.level.world))
+        }
+        let tired = fighting && w.boss?.phase == .tired
+        if tired && !wasTired { announce(Texts.string(.announceTired, language)) }
+        wasTired = tired
 
         // Footsteps keep time with Pico's legs.
         let p = w.player
@@ -215,7 +241,10 @@ struct GameView: View {
         .onChange(of: reduceMotion) { _, new in scene?.reducedMotion = new }
         .onChange(of: scenePhase) { _, phase in
             // Losing focus always pauses; coming back never resumes by itself.
-            if phase != .active { pause() }
+            if phase != .active {
+                pause()
+                keepForLater()
+            }
         }
         .onChange(of: app.prefs.controls) { _, new in
             // One-touch mode is fixed for the run, so the buttons always match how Pico moves.
@@ -252,12 +281,29 @@ struct GameView: View {
         input.settings = app.prefs.controls
         input.releaseAll()
         session.assisted = app.prefs.assisted
-        let options = RunOptions(autoRun: app.prefs.controls.oneTouch, invincible: app.prefs.invincible, chaser: isEndless)
+        var options = RunOptions(autoRun: app.prefs.controls.oneTouch, invincible: app.prefs.invincible, chaser: isEndless,
+                                 easyJumps: app.prefs.easyJumps)
+        // A run picked up with Continue keeps the rules it began with, or its inputs would not retrace it.
+        var resumed: SuspendedRun?
+        if app.resumeRequested, let run = app.suspended, mode == .adventure(run.levelID) {
+            resumed = run
+            options = run.options
+        }
+        app.resumeRequested = false
+        app.suspend(nil)
+        session.language = app.language
         let s = GameScene(level: level, options: options, night: colorScheme == .dark, input: input)
         s.feedback = session
         s.reducedMotion = reduceMotion
         s.speedFactor = app.prefs.gameSpeed
         s.cosmetics = app.cosmetics
+        if let resumed {
+            s.fastForward(resumed.recording.frames)
+            session.assisted = session.assisted || resumed.assisted
+            // It waits on the pause menu, so the player is ready when it carries on.
+            s.running = false
+            session.paused = true
+        }
         if case .timeTrial(let id) = mode {
             ghost = app.ghosts.load(id)
             if app.prefs.showGhost { s.ghost = ghost }
@@ -286,6 +332,14 @@ struct GameView: View {
         }
     }
 
+    /// Stores an Adventure run in progress, in case the app is closed before it is finished.
+    private func keepForLater() {
+        guard case .adventure(let id) = mode, let scene, !session.ending, session.result == nil,
+              !scene.world.finished, scene.recording.count > 240 else { return }
+        app.suspend(SuspendedRun(levelID: id, options: scene.world.options, recording: scene.recording,
+                                 assisted: session.assisted || app.prefs.assisted))
+    }
+
     private func restart() {
         app.click()
         session.abandoned = true
@@ -311,6 +365,7 @@ struct GameView: View {
     private func finish(_ scene: GameScene) {
         guard let level, session.result == nil, !session.ending else { return }
         session.ending = true
+        app.suspend(nil)
         let result = RunResult(world: scene.world, assisted: session.assisted || app.prefs.assisted || scene.world.options.invincible)
         let current = session
         var outcome = RunOutcome()
@@ -346,7 +401,8 @@ struct GameView: View {
 
     private func goNext() {
         if case .adventure(let id) = mode, let next = LevelCatalog.next(after: id), LevelCatalog.isUnlocked(next.id, save: app.save) {
-            app.go(.game(.adventure(next.id)))
+            session.abandoned = true
+            app.leaveAdventure(id, to: .game(.adventure(next.id)))
         } else {
             leave()
         }
@@ -354,9 +410,10 @@ struct GameView: View {
 
     private func leave() {
         session.abandoned = true
+        app.suspend(nil)
         AudioEngine.shared.setDucked(false)
         switch mode {
-        case .adventure: app.go(.map)
+        case .adventure(let id): app.leaveAdventure(id, to: .map)
         case .daily: app.go(.home)
         case .timeTrial, .endless, .training: app.go(.modes)
         }

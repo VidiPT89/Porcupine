@@ -71,6 +71,7 @@ struct SettingsView: View {
                                 Text(verbatim: app.t(.speedHint)).font(.system(.caption, design: .rounded)).foregroundStyle(brand.secondaryText)
                             }
                             toggle(app.t(.invincible), $app.prefs.invincible, brand, hint: app.t(.invincibleHint))
+                            toggle(app.t(.easyJumps), $app.prefs.easyJumps, brand, hint: app.t(.easyJumpsHint))
                             toggle(app.t(.showTimer), $app.prefs.showTimer, brand)
                         }
                         section(app.t(.data), brand) {

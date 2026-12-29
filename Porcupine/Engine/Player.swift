@@ -36,7 +36,7 @@ extension GameWorld {
             quillPressed = false
         }
         player.downHeld = input.down
-        player.jumpBuffer = jumpPressed ? Tuning.jumpBufferTime : max(0, player.jumpBuffer - dt)
+        player.jumpBuffer = jumpPressed ? Tuning.jumpBufferTime * (options.easyJumps ? Tuning.easyJumpFactor : 1) : max(0, player.jumpBuffer - dt)
         player.quillBuffer = quillPressed ? 0.15 : max(0, player.quillBuffer - dt)
 
         if player.grounded, player.groundSegment >= 0 {
@@ -78,7 +78,7 @@ extension GameWorld {
         player.burstUsed = false
         player.airJumpUsed = false
         player.gripChain = -1
-        player.coyote = Tuning.coyoteTime
+        player.coyote = Tuning.coyoteTime * (options.easyJumps ? Tuning.easyJumpFactor : 1)
 
         if player.crouching {
             if input.down {

@@ -41,6 +41,8 @@ enum L: String, CaseIterable {
     case timeTrialHint, dailyHint, endlessHint, trainingHint, ghost, noGhost, split, streakDays, today, distance, metres, bestDistance, caughtTitle
     case scarves, trails, quillStyles, selected, select, lockedItem, earned
     case statChestnuts, statContraptions, statRuns, statPlayTime, statBestFlow, statLumes, statSparks, statStreak
+    case continueRun, easyJumps, easyJumpsHint, saveFailed, announceCheckpoint, announceTired, announceSpark
+    case storyIntro1a, storyIntro1b, storyIntro1c, storyOutro1a, storyOutro1b
     case showGhost, timeTrialEmpty, newAchievement, aheadOfGhost, behindGhost, runOver, dailyDone, streakNow, chooseLevel
     // Requirements
     case reqFree, reqLumes, reqSparks, reqChestnuts, reqContraptions, reqEndless, reqStreak, reqFlow, reqMedal, reqLevel
@@ -224,6 +226,18 @@ enum Texts {
         .statLumes: "Lumes acesos",
         .statSparks: "Centelhas encontradas",
         .statStreak: "Melhor sequência de dias",
+        .continueRun: "Continuar",
+        .easyJumps: "Saltos tolerantes",
+        .easyJumpsHint: "Mais tempo para saltar à beira de um desnível e antes de aterrar. Os tempos não contam para os recordes.",
+        .saveFailed: "Não foi possível guardar o progresso. Verifica o espaço livre no dispositivo.",
+        .announceCheckpoint: "Ponto de controlo",
+        .announceTired: "A máquina está cansada. Ataca agora.",
+        .announceSpark: "Centelha encontrada",
+        .storyIntro1a: "A Serra das Brumas dormia à luz dos Lumes.",
+        .storyIntro1b: "Nessa noite, o Dr. Pega levou-os a todos para a sua coleção.",
+        .storyIntro1c: "O Pico acordou às escuras. A Faísca sabe o caminho.",
+        .storyOutro1a: "O Bule Trovão ficou sem vapor e o farol voltou a acender-se.",
+        .storyOutro1b: "O Dr. Pega fugiu para lá da serra, com o resto dos Lumes.",
         .showGhost: "Mostrar fantasma",
         .timeTrialEmpty: "Conclui um nível na Aventura para o correres aqui.",
         .newAchievement: "Conquista: %@",
@@ -429,6 +443,18 @@ enum Texts {
         .statLumes: "Lumes lit",
         .statSparks: "Sparks found",
         .statStreak: "Best streak of days",
+        .continueRun: "Continue",
+        .easyJumps: "Forgiving jumps",
+        .easyJumpsHint: "More time to jump at the edge of a drop and just before landing. Times do not count towards records.",
+        .saveFailed: "Your progress could not be saved. Check the free space on this device.",
+        .announceCheckpoint: "Checkpoint",
+        .announceTired: "The machine is tired. Strike now.",
+        .announceSpark: "Spark found",
+        .storyIntro1a: "Misty Ridge slept by the light of the Lumes.",
+        .storyIntro1b: "That night, Dr. Pega took every one of them for his collection.",
+        .storyIntro1c: "Pico woke in the dark. Faísca knows the way.",
+        .storyOutro1a: "The Thunder Kettle ran out of steam and the lighthouse shone again.",
+        .storyOutro1b: "Dr. Pega fled beyond the ridge with the rest of the Lumes.",
         .showGhost: "Show ghost",
         .timeTrialEmpty: "Finish a level in Adventure to race it here.",
         .newAchievement: "Achievement: %@",

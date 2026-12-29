@@ -216,3 +216,53 @@ final class GhostTests: XCTestCase {
         XCTAssertEqual(first.player.pos, again.player.pos)
     }
 }
+
+final class AssistTests: XCTestCase {
+    func testOptionsWrittenBeforeForgivingJumpsStillLoad() throws {
+        let old = Data(#"{"autoRun":true,"invincible":false,"chaser":false}"#.utf8)
+        let options = try JSONDecoder().decode(RunOptions.self, from: old)
+        XCTAssertTrue(options.autoRun)
+        XCTAssertFalse(options.easyJumps)
+    }
+
+    /// Walking off an edge, a jump pressed 0.18 s later only works with forgiving jumps on.
+    func testForgivingJumpsWidenTheLateJumpWindow() {
+        func jumpsLate(_ easy: Bool) -> Bool {
+            var w = GameWorld(level: Rooms.build { b in b.flat(400); b.step(-300); b.flat(1500) }, options: RunOptions(easyJumps: easy))
+            var airborne = 0
+            var jumped = false
+            for _ in 0..<(6 * 120) {
+                if !w.player.grounded { airborne += 1 } else { airborne = 0 }
+                let press = airborne == Int(0.18 * 120)
+                w.step(InputFrame(moveX: 1, jump: press))
+                if press { jumped = w.events.contains(.jump); break }
+            }
+            return jumped
+        }
+        XCTAssertFalse(jumpsLate(false))
+        XCTAssertTrue(jumpsLate(true))
+    }
+
+    func testForgivingJumpsKeepARunOutOfTheRecords() {
+        var p = Preferences()
+        XCTAssertFalse(p.assisted)
+        p.easyJumps = true
+        XCTAssertTrue(p.assisted)
+    }
+
+    /// Continue replays the inputs so far; the run must end up exactly where it would have been.
+    func testAnInterruptedRunPicksUpWhereItStopped() {
+        let level = LevelCatalog.level("ridge-2")!
+        let frames = RunCodec.decode(RecordedRuns.table["ridge-2"]!)
+        let whole = LevelSolver.replay(frames, level: level)
+        let half = frames.count / 2
+        let stored = InputRecording(frames: Array(frames[..<half]))
+        let restored = try! JSONDecoder().decode(InputRecording.self, from: JSONEncoder().encode(stored))
+        var w = GameWorld(level: level)
+        for f in restored.frames { w.step(f) }
+        for f in frames[half...] { w.step(f) }
+        XCTAssertTrue(w.finished)
+        XCTAssertEqual(w.tick, whole.tick)
+        XCTAssertEqual(w.chestnuts, whole.chestnuts)
+    }
+}

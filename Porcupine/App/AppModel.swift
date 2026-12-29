@@ -10,8 +10,18 @@ enum RunMode: Hashable {
     case training
 }
 
+/// An Adventure run that was cut short when the app closed, kept as the inputs played so far.
+struct SuspendedRun: Codable, Equatable {
+    var levelID: String
+    var options: RunOptions
+    var recording: InputRecording
+    var assisted: Bool
+}
+
 enum Route: Equatable {
     case splash, home, map, modes, collection, records
+    /// A short scene told before or after a world.
+    case story(String)
     case game(RunMode)
 }
 
@@ -30,6 +40,14 @@ final class AppModel {
     var showSettings = false
     /// The level highlighted on the map.
     var selectedLevel: String?
+    /// The last attempt to write the progress to disk failed.
+    var saveFailed = false
+    /// A run waiting to be picked up again from the home screen.
+    private(set) var suspended: SuspendedRun?
+    /// Set by the Continue button and used up by the game screen.
+    @ObservationIgnored var resumeRequested = false
+    @ObservationIgnored private var afterStory = Route.map
+    @ObservationIgnored private let showStories: Bool
 
     let uiTesting: Bool
     @ObservationIgnored private let defaults: UserDefaults
@@ -38,6 +56,7 @@ final class AppModel {
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         uiTesting = arguments.contains("-uiTesting")
+        showStories = !arguments.contains("-uiTesting") || arguments.contains("-showStory")
         if uiTesting {
             // Interface tests start from nothing: no progress, English, no opening presentation.
             let suite = "dev.ividi.Porcupine.uiTesting"
@@ -60,6 +79,11 @@ final class AppModel {
             route = .splash
         }
         save = store.load()
+        if let data = try? Data(contentsOf: ghosts.directory.appendingPathComponent("run.json")),
+           let run = try? JSONDecoder().decode(SuspendedRun.self, from: data),
+           run.recording.isCurrent, LevelCatalog.level(run.levelID) != nil {
+            suspended = run
+        }
         #if DEBUG
         // Opens straight on a screen, for checking layouts: -route home | map | settings | game:<level id>.
         if let i = arguments.firstIndex(of: "-route"), i + 1 < arguments.count {
@@ -72,6 +96,7 @@ final class AppModel {
             else if value == "daily" { route = .game(.daily(DayKey(date: Date()))) }
             else if value == "endless" { route = .game(.endless) }
             else if value == "training" { route = .game(.training) }
+            else if value.hasPrefix("story:") { route = .story(String(value.dropFirst(6))) }
             else if value.hasPrefix("game:") { route = .game(.adventure(String(value.dropFirst(5)))) }
             else { route = .home }
         }
@@ -193,12 +218,70 @@ final class AppModel {
     }
 
     func persist() {
-        store.save(save)
+        saveFailed = !store.save(save)
+    }
+
+    // MARK: Interrupted runs
+
+    /// Keeps a run for the Continue button, or forgets it when given nothing.
+    func suspend(_ run: SuspendedRun?) {
+        guard run != suspended else { return }
+        suspended = run
+        let url = ghosts.directory.appendingPathComponent("run.json")
+        if let run, let data = try? JSONEncoder().encode(run) {
+            try? FileManager.default.createDirectory(at: ghosts.directory, withIntermediateDirectories: true)
+            try? data.write(to: url, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
+    func continueRun() {
+        guard let run = suspended else { return }
+        resumeRequested = true
+        go(.game(.adventure(run.levelID)))
+    }
+
+    // MARK: Story
+
+    private func worldEdge(_ id: String) -> (world: Int, first: Bool, last: Bool)? {
+        guard let info = LevelCatalog.levels.first(where: { $0.id == id }) else { return nil }
+        let levels = LevelCatalog.levels(inWorld: info.world)
+        return (info.world, levels.first?.id == id, levels.last?.id == id)
+    }
+
+    private func story(_ id: String, then route: Route) -> Bool {
+        guard showStories, Story.all[id] != nil, !save.seenScenes.contains(id) else { return false }
+        afterStory = route
+        go(.story(id))
+        return true
+    }
+
+    /// Opens a level from the map; the first level of a world is preceded by its scene, once.
+    func startAdventure(_ id: String) {
+        let game = Route.game(.adventure(id))
+        if let edge = worldEdge(id), edge.first, story("intro-\(edge.world)", then: game) { return }
+        go(game)
+    }
+
+    /// Leaves an Adventure level; clearing the last level of a world shows its closing scene, once.
+    func leaveAdventure(_ id: String, to route: Route) {
+        if let edge = worldEdge(id), edge.last, save.record(id).completed, story("outro-\(edge.world)", then: route) { return }
+        go(route)
+    }
+
+    func finishStory(_ id: String) {
+        if !save.seenScenes.contains(id) {
+            save.seenScenes.append(id)
+            persist()
+        }
+        go(afterStory)
     }
 
     func eraseProgress() {
         store.erase()
         ghosts.eraseAll()
+        suspend(nil)
         save = SaveGame()
         selectedLevel = LevelCatalog.levels.first?.id
     }

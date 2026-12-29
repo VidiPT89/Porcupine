@@ -20,8 +20,21 @@ struct RootView: View {
                 CollectionView().transition(.opacity)
             case .records:
                 RecordsView().transition(.opacity)
+            case .story(let id):
+                StoryView(id: id).id(id).transition(.opacity)
             case .game(let mode):
                 GameView(mode: mode).id(mode).transition(.opacity)
+            }
+        }
+        .overlay(alignment: .top) {
+            if app.saveFailed {
+                Label { Text(verbatim: app.t(.saveFailed)) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
+                    .font(.system(.footnote, design: .rounded).weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(Color(hex: 0xA93232), in: Capsule())
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("save.failed")
             }
         }
         .fullScreenCover(isPresented: $app.showSettings) {

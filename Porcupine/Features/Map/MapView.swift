@@ -163,7 +163,7 @@ private struct LevelCard: View {
                 .accessibilityLabel(Text(verbatim: "\(app.t(.sparksFound)): \(record.sparks.filter { $0 }.count)"))
                 BigButton(title: open ? app.t(.start) : app.t(.locked), icon: open ? "play.fill" : "lock.fill", kind: .primary,
                           identifier: "map.start") {
-                    if open { app.go(.game(.adventure(level.id))) }
+                    if open { app.startAdventure(level.id) }
                 }
                 .disabled(!open)
                 .opacity(open ? 1 : 0.5)

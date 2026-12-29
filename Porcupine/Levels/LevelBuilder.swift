@@ -293,7 +293,8 @@ struct LevelBuilder {
                 data.chains[ci].points[pi].y = floor
             }
         }
-        data.bounds = Rect(minX: minX, minY: minY - 160, maxX: maxX, maxY: maxY + 320)
+        // The view stops at the face of the block behind the start, so the block itself is never seen.
+        data.bounds = Rect(minX: max(minX, data.start.x - 96), minY: minY - 160, maxX: maxX, maxY: maxY + 320)
         data.killY = minY - 300
         data.parTime = parTime
         data.medalTimes = [parTime * 1.7, parTime * 1.35, parTime * 1.12, parTime]

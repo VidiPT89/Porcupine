@@ -40,11 +40,12 @@ struct Preferences: Codable, Equatable {
     var controls = ControlSettings()
     var gameSpeed = 1.0
     var invincible = false
+    var easyJumps = false
     var showTimer = true
     var showGhost = true
 
     /// True when the run should stay out of the records.
-    var assisted: Bool { gameSpeed < 0.999 || invincible }
+    var assisted: Bool { gameSpeed < 0.999 || invincible || easyJumps }
 
     init(language: Language = .en) {
         self.language = language
@@ -63,6 +64,7 @@ struct Preferences: Codable, Equatable {
         invincible = (try? c.decode(Bool.self, forKey: .invincible)) ?? false
         showTimer = (try? c.decode(Bool.self, forKey: .showTimer)) ?? true
         showGhost = (try? c.decode(Bool.self, forKey: .showGhost)) ?? true
+        easyJumps = (try? c.decode(Bool.self, forKey: .easyJumps)) ?? false
     }
 
     static let key = "preferences"

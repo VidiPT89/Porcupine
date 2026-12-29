@@ -37,6 +37,9 @@ struct HomeView: View {
                 .padding(.top, 18)
                 Spacer(minLength: 20)
                 VStack(spacing: 10) {
+                    if app.suspended != nil {
+                        BigButton(title: app.t(.continueRun), icon: "arrow.uturn.forward", identifier: "home.continue") { app.continueRun() }
+                    }
                     BigButton(title: app.t(.play), icon: "play.fill", kind: .primary, identifier: "home.play") { play() }
                     HStack(spacing: 10) {
                         BigButton(title: app.t(.dailyTrail), icon: "calendar", identifier: "home.daily") { app.go(.game(.daily(app.today))) }

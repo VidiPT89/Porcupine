@@ -59,6 +59,7 @@ final class GameScene: SKScene {
     private var steamVents: [CGRect] = []
     private var slowMotion = 0.0
     private var bossLean: CGFloat = 0
+    private var sleepClock: CGFloat = 0.6
     private let faisca = SKSpriteNode(texture: Art.softDot)
     private let faiscaCore = SKSpriteNode(texture: Art.dot)
     private var faiscaPos = CGPoint.zero
@@ -88,6 +89,7 @@ final class GameScene: SKScene {
         self.input = input
         theme = WorldTheme.make(world: level.world, night: night)
         cameraModel = CameraModel(center: world.player.pos)
+        splits = Array(repeating: -1, count: level.checkpoints.count)
         super.init(size: CGSize(width: 800, height: 400))
         scaleMode = .resizeFill
         anchorPoint = CGPoint(x: 0.5, y: 0.5)
@@ -161,6 +163,18 @@ final class GameScene: SKScene {
         cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
     }
     #endif
+
+    /// Replays the inputs of an interrupted run, so that it carries on from where it stopped.
+    func fastForward(_ frames: [InputFrame]) {
+        for frame in frames where !world.finished {
+            world.step(frame)
+            recording.append(frame)
+            for e in world.events {
+                if case .checkpoint(let i) = e, i >= 0, i < splits.count, splits[i] < 0 { splits[i] = world.time }
+            }
+        }
+        previous = world.player
+    }
 
     /// A little start, used when Pico is woken on the home screen.
     func wake() {
@@ -337,7 +351,6 @@ final class GameScene: SKScene {
     }
 
     private func setUpModeVisuals() {
-        splits = Array(repeating: -1, count: world.level.checkpoints.count)
         if let ghost, ghostNode == nil {
             ghostWorld = GameWorld(level: world.level, options: ghost.options)
             ghostFrames = ghost.recording.frames
@@ -521,6 +534,23 @@ final class GameScene: SKScene {
         pose.braking = braking
         pose.cosmetics = cosmetics
         pose.asleep = asleep
+        if asleep && !reducedMotion {
+            // Little letters drift up while he naps.
+            sleepClock += dt
+            if sleepClock > 1.2 {
+                sleepClock = 0
+                let z = SKLabelNode(text: "z")
+                z.fontName = "AvenirNext-Heavy"
+                z.fontSize = 17
+                z.fontColor = theme.night ? SKColor(hex: 0xF7EFE6) : SKColor(hex: 0x38231A)
+                z.position = CGPoint(x: feet.x + 22, y: feet.y + 44)
+                z.zPosition = Layer.effects
+                worldNode.addChild(z)
+                z.run(.sequence([.group([.moveBy(x: 26, y: 46, duration: 2.2), .scale(to: 1.7, duration: 2.2),
+                                         .sequence([.wait(forDuration: 1.2), .fadeOut(withDuration: 1)])]),
+                                 .removeFromParent()]))
+            }
+        }
         if p.hooked {
             let hp = world.level.hooks[p.hookIndex]
             pose.ropeAngle = CGFloat(atan2(hp.y - shown.pos.y, hp.x - shown.pos.x))

@@ -73,6 +73,8 @@ enum Tuning {
     // MARK: Hidden assists
     static var coyoteTime = 0.1
     static var jumpBufferTime = 0.12
+    /// How much longer both jump windows last with forgiving jumps on.
+    static let easyJumpFactor = 2.2
     static let cornerCorrection = 6.0
     static let groundSnap = 14.0
 

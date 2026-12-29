@@ -169,8 +169,18 @@ final class AudioEngine {
         observers.append(center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil) { [weak self] _ in
             self?.resume()
         })
+        // After the system's audio services restart, the session and the engine have to be set up again.
         observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: nil) { [weak self] _ in
-            self?.resume()
+            guard let self else { return }
+            self.queue.async {
+                guard self.built else { return }
+                try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
+                self.musicPlayers.forEach { $0.stop() }
+                self.effectPlayers.forEach { $0.stop() }
+                self.engine.stop()
+                self.engine.reset()
+                if self.ensureRunning() { self.startMusic() }
+            }
         })
     }
 
