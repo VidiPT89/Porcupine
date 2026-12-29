@@ -18,6 +18,17 @@ final class GameSession: GameSceneDelegate {
     var bossKind = ""
     var result: RunResult?
     var outcome: RunOutcome?
+    /// Set as soon as a run ends, so that it is recorded once only.
+    var ending = false
+    /// The run was left or restarted; anything still pending for it is dropped.
+    var abandoned = false
+    /// Sticky: once a help was on at any point of the run, it stays out of the records.
+    var assisted = false
+    var newBest = false
+    var finalDistance = 0.0
+    var metres = 0
+    /// Gap to the ghost at the last checkpoint, shown for a moment.
+    var split: Double?
 
     @ObservationIgnored var onFinish: ((GameScene) -> Void)?
     @ObservationIgnored private var stepClock = 0.0
@@ -53,6 +64,10 @@ final class GameSession: GameSceneDelegate {
             audio.play(.goal)
             haptics.play(.victory)
             onFinish?(scene)
+        case .caught:
+            audio.play(.hurt)
+            haptics.play(.hit)
+            onFinish?(scene)
         case .spring: audio.play(.spring); haptics.play(.land(600))
         case .flowLevel(let level):
             audio.setFlow(level)
@@ -75,6 +90,7 @@ final class GameSession: GameSceneDelegate {
         if flowFraction != f { flowFraction = f }
         if sparks != w.sparkTaken { sparks = w.sparkTaken }
         if finished != w.finished { finished = w.finished }
+        if w.options.chaser { let m = Int(w.distance); if metres != m { metres = m } }
 
         if let b = w.boss, b.active, !b.defeated {
             if bossHealth != b.health { bossHealth = b.health; bossMax = b.maxHealth; bossKind = b.kind }
@@ -95,7 +111,7 @@ final class GameSession: GameSceneDelegate {
 }
 
 struct GameView: View {
-    let levelID: String
+    let mode: RunMode
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -103,16 +119,33 @@ struct GameView: View {
     @State private var session = GameSession()
     @State private var input = InputController()
     @State private var scene: GameScene?
+    @State private var level: LevelData?
+    @State private var ghost: Ghost?
     @State private var generation = 0
     #if DEBUG
     @State private var showTuning = false
     #endif
 
-    private var level: LevelData? {
-        levelID == TrainingRoom.id ? TrainingRoom.make() : LevelCatalog.level(levelID)
+    private var isTraining: Bool { mode == .training }
+
+    private var isEndless: Bool { mode == .endless }
+
+    /// The catalogue level being played, when records and a ghost belong to it.
+    private var catalogueID: String? {
+        switch mode {
+        case .adventure(let id), .timeTrial(let id): return id
+        default: return nil
+        }
     }
 
-    private var isTraining: Bool { levelID == TrainingRoom.id }
+    private func makeLevel() -> LevelData? {
+        switch mode {
+        case .adventure(let id), .timeTrial(let id): return LevelCatalog.level(id)
+        case .daily(let day): return TrailBuilder.daily(day)
+        case .endless: return TrailBuilder.endless(seed: UInt64.random(in: 1...UInt64.max))
+        case .training: return TrainingRoom.make()
+        }
+    }
 
     var body: some View {
         let brand = Brand(dark: colorScheme == .dark)
@@ -131,13 +164,28 @@ struct GameView: View {
             HUDView(session: session, brand: brand, showTimer: app.prefs.showTimer) { pause() }
                 .zIndex(2)
                 .opacity(session.result == nil ? 1 : 0)
+            if session.result == nil, let note = runNote {
+                VStack {
+                    Text(verbatim: note)
+                        .font(.system(.headline, design: .rounded).monospacedDigit())
+                        .foregroundStyle(brand.text)
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        .background(brand.surface.opacity(0.78), in: Capsule())
+                        .padding(.top, 60)
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+                .zIndex(2)
+                .transition(.opacity)
+            }
             if session.paused && session.result == nil {
                 pauseMenu(brand)
                     .zIndex(3)
                     .transition(.opacity)
             }
             if let result = session.result, let level {
-                ResultView(result: result, outcome: session.outcome ?? RunOutcome(), level: level, training: isTraining,
+                ResultView(result: result, outcome: session.outcome ?? RunOutcome(), level: level, mode: mode,
+                           distance: session.finalDistance, newBest: session.newBest, ghostTime: ghost?.time,
                            retry: { restart() },
                            next: { goNext() },
                            exit: { leave() })
@@ -151,39 +199,71 @@ struct GameView: View {
         })
         .onAppear {
             if scene == nil { start() }
+            wire()
             AudioEngine.shared.playMusic(.world(level?.world ?? 1))
             AudioEngine.shared.setFlow(1)
         }
-        .onDisappear { AudioEngine.shared.setDucked(false) }
+        .onDisappear {
+            // These closures hold the view's state; dropping them lets the scene and its world go.
+            input.onPause = nil
+            session.onFinish = nil
+            scene?.onSplit = nil
+            session.abandoned = true
+            AudioEngine.shared.setDucked(false)
+        }
         .onChange(of: colorScheme) { _, new in scene?.setNight(new == .dark) }
         .onChange(of: reduceMotion) { _, new in scene?.reducedMotion = new }
         .onChange(of: scenePhase) { _, phase in
             // Losing focus always pauses; coming back never resumes by itself.
             if phase != .active { pause() }
         }
-        .onChange(of: app.prefs.controls) { _, new in input.settings = new }
+        .onChange(of: app.prefs.controls) { _, new in
+            // One-touch mode is fixed for the run, so the buttons always match how Pico moves.
+            var controls = new
+            if let scene { controls.oneTouch = scene.world.options.autoRun }
+            input.settings = controls
+        }
         .onChange(of: app.showSettings) { _, shown in
             // Speed and invincibility may have changed in Settings; they apply from the next run.
-            if !shown { scene?.speedFactor = app.prefs.gameSpeed }
+            if !shown {
+                scene?.speedFactor = app.prefs.gameSpeed
+                if app.prefs.assisted { session.assisted = true }
+            }
         }
         .statusBarHidden()
         .persistentSystemOverlays(.hidden)
     }
 
+    /// Distance in the Endless Run, or the gap to the ghost for a moment after a checkpoint.
+    private var runNote: String? {
+        if isEndless { return app.t(.metres, session.metres) }
+        if let gap = session.split {
+            return app.t(gap <= 0 ? .aheadOfGhost : .behindGhost, String(format: "%.2f s", abs(gap)))
+        }
+        return nil
+    }
+
     // MARK: Flow of a run
 
     private func start() {
+        // An endless run gets new ground every time; everything else keeps its level.
+        if level == nil || isEndless { level = makeLevel() }
         guard let level else { return }
         input.settings = app.prefs.controls
         input.releaseAll()
-        input.onPause = { pause() }
-        let options = RunOptions(autoRun: app.prefs.controls.oneTouch, invincible: app.prefs.invincible)
+        session.assisted = app.prefs.assisted
+        let options = RunOptions(autoRun: app.prefs.controls.oneTouch, invincible: app.prefs.invincible, chaser: isEndless)
         let s = GameScene(level: level, options: options, night: colorScheme == .dark, input: input)
         s.feedback = session
         s.reducedMotion = reduceMotion
         s.speedFactor = app.prefs.gameSpeed
-        session.onFinish = { scene in finish(scene) }
+        s.cosmetics = app.cosmetics
+        if case .timeTrial(let id) = mode {
+            ghost = app.ghosts.load(id)
+            if app.prefs.showGhost { s.ghost = ghost }
+        }
         scene = s
+        wire()
         generation += 1
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-warp") {
@@ -192,8 +272,23 @@ struct GameView: View {
         #endif
     }
 
+    /// Connects the scene and the controller to this screen. Undone when the screen goes away.
+    private func wire() {
+        input.onPause = { session.paused ? resume() : pause() }
+        session.onFinish = { scene in finish(scene) }
+        let current = session
+        scene?.onSplit = { [weak current] gap in
+            guard let current else { return }
+            withAnimation { current.split = gap }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak current] in
+                if current?.split == gap { withAnimation { current?.split = nil } }
+            }
+        }
+    }
+
     private func restart() {
         app.click()
+        session.abandoned = true
         session = GameSession()
         AudioEngine.shared.setDucked(false)
         AudioEngine.shared.setFlow(1)
@@ -214,30 +309,62 @@ struct GameView: View {
     }
 
     private func finish(_ scene: GameScene) {
-        guard let level, session.result == nil else { return }
-        let result = RunResult(world: scene.world, assisted: app.prefs.assisted || scene.world.options.autoRun && false)
-        let outcome = isTraining ? RunOutcome() : app.record(result, level: level)
+        guard let level, session.result == nil, !session.ending else { return }
+        session.ending = true
+        let result = RunResult(world: scene.world, assisted: session.assisted || app.prefs.assisted || scene.world.options.invincible)
+        let current = session
+        var outcome = RunOutcome()
+        var newBest = false
+        switch mode {
+        case .adventure(let id), .timeTrial(let id):
+            outcome = app.record(result, level: level)
+            newBest = outcome.newBestTime
+            if !result.assisted {
+                app.ghosts.saveIfBest(Ghost(time: result.time, options: scene.world.options, recording: scene.recording,
+                                            splits: scene.splits), id: id)
+            }
+        case .daily(let day):
+            newBest = app.recordDaily(result, day: day)
+        case .endless:
+            newBest = app.recordEndless(result, distance: scene.world.distance)
+        case .training:
+            app.freshAchievements = []
+        }
+        let distance = scene.world.distance
         // Let Pico cross the gate and the fanfare play before the numbers come up.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + (scene.world.caught ? 0.9 : 1.3)) {
+            guard !current.abandoned else { return }
             withAnimation(.easeInOut(duration: 0.35)) {
-                session.outcome = outcome
-                session.result = result
+                current.outcome = outcome
+                current.newBest = newBest
+                current.finalDistance = distance
+                current.result = result
             }
             AudioEngine.shared.setDucked(true)
         }
     }
 
     private func goNext() {
-        if let next = LevelCatalog.next(after: levelID), LevelCatalog.isUnlocked(next.id, save: app.save) {
-            app.go(.game(next.id))
+        if case .adventure(let id) = mode, let next = LevelCatalog.next(after: id), LevelCatalog.isUnlocked(next.id, save: app.save) {
+            app.go(.game(.adventure(next.id)))
         } else {
             leave()
         }
     }
 
     private func leave() {
+        session.abandoned = true
         AudioEngine.shared.setDucked(false)
-        app.go(isTraining ? .home : .map)
+        switch mode {
+        case .adventure: app.go(.map)
+        case .daily: app.go(.home)
+        case .timeTrial, .endless, .training: app.go(.modes)
+        }
+    }
+
+    private var exitTitle: String {
+        if case .adventure = mode { return app.t(.exitToMap) }
+        return app.t(.exitToHome)
     }
 
     // MARK: Pause
@@ -254,7 +381,7 @@ struct GameView: View {
                     BigButton(title: app.t(.resume), icon: "play.fill", kind: .primary, identifier: "pause.resume") { resume() }
                     BigButton(title: app.t(.restart), icon: "arrow.counterclockwise", identifier: "pause.restart") { restart() }
                     BigButton(title: app.t(.settings), icon: "gearshape.fill", identifier: "pause.settings") { app.showSettings = true }
-                    BigButton(title: app.t(isTraining ? .exitToHome : .exitToMap), icon: "xmark", identifier: "pause.exit") { leave() }
+                    BigButton(title: exitTitle, icon: "xmark", identifier: "pause.exit") { leave() }
                     #if DEBUG
                     Button("Tuning") { showTuning = true }
                         .font(.system(.footnote, design: .monospaced))

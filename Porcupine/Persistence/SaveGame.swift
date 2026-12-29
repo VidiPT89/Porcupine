@@ -90,7 +90,12 @@ struct SaveGame: Codable, Hashable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = (try? c.decode(Int.self, forKey: .version)) ?? 1
-        levels = (try? c.decode([String: LevelRecord].self, forKey: .levels)) ?? [:]
+        // A file from a newer version, or one whose progress cannot be read, must not pass for an empty one:
+        // failing here sets it aside untouched instead of letting it be overwritten.
+        if version > SaveGame.currentVersion {
+            throw DecodingError.dataCorruptedError(forKey: .version, in: c, debugDescription: "written by a newer version")
+        }
+        levels = c.contains(.levels) ? try c.decode([String: LevelRecord].self, forKey: .levels) : [:]
         stats = (try? c.decode(PlayStats.self, forKey: .stats)) ?? PlayStats()
         daily = (try? c.decode(DailyRecord.self, forKey: .daily)) ?? DailyRecord()
         achievements = (try? c.decode([String].self, forKey: .achievements)) ?? []

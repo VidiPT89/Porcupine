@@ -8,7 +8,12 @@ struct ResultView: View {
     let result: RunResult
     let outcome: RunOutcome
     let level: LevelData
-    let training: Bool
+    let mode: RunMode
+    /// Metres covered, for the Endless Run.
+    let distance: Double
+    let newBest: Bool
+    /// The time of the ghost that was raced, in Time Trial.
+    let ghostTime: Double?
     let retry: () -> Void
     let next: () -> Void
     let exit: () -> Void
@@ -16,11 +21,31 @@ struct ResultView: View {
     @State private var progress = 0.0
     @State private var lumesShown = 0
 
+    private var hasLumes: Bool {
+        switch mode {
+        case .adventure, .timeTrial: return true
+        default: return false
+        }
+    }
+
+    private var isAdventure: Bool {
+        if case .adventure = mode { return true }
+        return false
+    }
+
     private var beatTime: Bool { !result.assisted && result.time <= Scoring.lumeTime(level) }
-    private var allSparks: Bool { !training && app.save.record(level.id).sparks.allSatisfy { $0 } && !level.sparks.isEmpty }
+    private var allSparks: Bool { hasLumes && app.save.record(level.id).sparks.allSatisfy { $0 } && !level.sparks.isEmpty }
     private var hasNext: Bool {
-        guard let n = LevelCatalog.next(after: level.id) else { return false }
+        guard isAdventure, let n = LevelCatalog.next(after: level.id) else { return false }
         return LevelCatalog.isUnlocked(n.id, save: app.save)
+    }
+
+    private var title: String {
+        switch mode {
+        case .daily: return app.t(.dailyDone)
+        case .endless: return app.t(distance < Double(level.goal.x - level.start.x) / Tuning.tile - 10 ? .caughtTitle : .runOver)
+        default: return app.t(.levelComplete)
+        }
     }
 
     var body: some View {
@@ -30,16 +55,32 @@ struct ResultView: View {
             Panel {
                 HStack(alignment: .top, spacing: 22) {
                     VStack(alignment: .leading, spacing: 9) {
-                        Text(verbatim: app.t(.levelComplete))
+                        Text(verbatim: title)
                             .font(.system(.title2, design: .rounded).weight(.heavy))
                             .foregroundStyle(brand.text)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
                             .accessibilityAddTraits(.isHeader)
+                        if mode == .endless {
+                            row(app.t(.distance), app.t(.metres, Int(distance * progress)), brand, badge: newBest ? app.t(.newBest) : nil)
+                            row(app.t(.bestDistance), app.t(.metres, Int(app.save.stats.endlessBest)), brand)
+                        }
                         row(app.t(.time), Scoring.timeText(result.time * progress), brand,
-                            badge: outcome.newBestTime ? app.t(.newBest) : nil)
+                            badge: newBest && mode != .endless ? app.t(.newBest) : nil)
+                        if let ghostTime {
+                            let gap = result.time - ghostTime
+                            row(app.t(.ghost), String(format: "%@%.2f s", gap <= 0 ? "-" : "+", abs(gap)), brand)
+                        }
                         row(app.t(.chestnuts), "\(Int(Double(result.chestnuts) * progress))", brand)
-                        row(app.t(.sparks), "\(result.sparks.filter { $0 }.count) / \(result.sparks.count)", brand)
-                        row(app.t(.score), "\(Int(Double(result.score) * progress))", brand)
-                        if !training, let medal = outcome.newMedal {
+                        if !result.sparks.isEmpty {
+                            row(app.t(.sparks), "\(result.sparks.filter { $0 }.count) / \(result.sparks.count)", brand)
+                        }
+                        if case .daily = mode {
+                            row(app.t(.streakNow), "\(app.save.dailyStreak(today: app.today))", brand)
+                        } else if mode != .endless {
+                            row(app.t(.score), "\(Int(Double(result.score) * progress))", brand)
+                        }
+                        if hasLumes, let medal = outcome.newMedal {
                             HStack(spacing: 6) {
                                 Image(systemName: "medal.fill").foregroundStyle(brand.accent)
                                 Text(verbatim: Texts.medalName(medal, app.language))
@@ -56,19 +97,30 @@ struct ResultView: View {
                     .frame(width: 250, alignment: .leading)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        if !training {
+                        if hasLumes {
                             lume(0, done: true, app.t(.lumeFinish), brand)
                             lume(1, done: allSparks, app.t(.lumeSparks), brand)
                             lume(2, done: beatTime || app.save.record(level.id).beatTime,
                                  app.t(.lumeTime, Scoring.timeText(Scoring.lumeTime(level))), brand)
                         }
+                        ForEach(app.freshAchievements.prefix(3), id: \.id) { a in
+                            HStack(spacing: 6) {
+                                Image(systemName: "rosette").foregroundStyle(brand.accent)
+                                Text(verbatim: app.t(.newAchievement, app.t(a.name)))
+                                    .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                                    .foregroundStyle(brand.text)
+                                    .lineLimit(2)
+                                    .minimumScaleFactor(0.7)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                         Spacer(minLength: 4)
                         BigButton(title: app.t(.retry), icon: "arrow.counterclockwise", kind: .primary, identifier: "result.retry") { retry() }
                         HStack(spacing: 10) {
-                            if hasNext && !training {
+                            if hasNext {
                                 BigButton(title: app.t(.next), icon: "forward.fill", identifier: "result.next") { next() }
                             }
-                            BigButton(title: app.t(training ? .exitToHome : .map), icon: training ? "house.fill" : "map.fill",
+                            BigButton(title: app.t(isAdventure ? .map : .exitToHome), icon: isAdventure ? "map.fill" : "xmark",
                                       identifier: "result.exit") { exit() }
                         }
                     }
@@ -88,6 +140,7 @@ struct ResultView: View {
             return
         }
         withAnimation(.easeOut(duration: 0.9)) { progress = 1 }
+        guard hasLumes else { return }
         for i in 1...3 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + Double(i) * 0.3) {
                 withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { lumesShown = i }

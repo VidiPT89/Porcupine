@@ -122,6 +122,7 @@ struct SplashView: View {
                 .padding(.bottom, 22)
             }
         }
+        .onAppear { scene.cosmetics = app.cosmetics }
         .task { await run() }
     }
 

@@ -8,6 +8,8 @@ struct PlayerState: Hashable {
     /// Centre of the body circle.
     var pos: Vec2
     var vel = Vec2.zero
+    /// Which way one-touch mode is running: it turns around in a showdown so the fight can go on.
+    var autoDir = 1
     var grounded = false
     /// Speed along the surface while grounded; positive follows the surface to the right.
     var gs = 0.0
@@ -121,7 +123,7 @@ struct GameWorld {
     var finished = false
     var finishTick = 0
     /// Where the storm of the Endless Run has reached.
-    var chaserX = -600.0
+    var chaserX = -1500.0
     var caught = false
     var farthestX = 0.0
     var rng: SeededRandom

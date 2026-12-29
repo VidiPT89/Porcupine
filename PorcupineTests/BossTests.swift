@@ -125,3 +125,14 @@ final class BossTests: XCTestCase {
         XCTAssertFalse(w.boss!.active)
     }
 }
+
+final class OneTouchTests: XCTestCase {
+    /// One-touch mode only ever runs forwards, so the showdown has to turn Pico around for it.
+    func testEveryLevelCanBeFinishedInOneTouchMode() {
+        for info in LevelCatalog.levels {
+            let level = LevelCatalog.level(info.id)!
+            let run = LevelSolver().solve(level, goal: .gate, options: RunOptions(autoRun: true))
+            XCTAssertNotNil(run, "\(info.id) cannot be finished in one-touch mode: \(LevelSolver.lastFailure)")
+        }
+    }
+}

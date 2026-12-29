@@ -136,3 +136,33 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(p.appearance, .system)
     }
 }
+
+final class SaveShapeTests: XCTestCase {
+    private func store() -> SaveStore {
+        SaveStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("porcupine-shape-\(UUID().uuidString)"))
+    }
+
+    /// A readable file whose progress has another shape is set aside, never taken for an empty one.
+    func testAFileFromANewerVersionIsSetAsideAndTheBackupSurvives() throws {
+        let s = store()
+        var good = SaveGame()
+        good.levels["ridge-1"] = LevelRecord()
+        good.levels["ridge-1"]?.completed = true
+        XCTAssertTrue(s.save(good))
+        XCTAssertTrue(s.save(good))
+        try Data(#"{"version":2,"levels":[1,2,3]}"#.utf8).write(to: s.fileURL)
+        let loaded = s.load()
+        XCTAssertTrue(loaded.record("ridge-1").completed, "progress comes back from the backup")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: s.directory.appendingPathComponent("save.damaged.json").path))
+        XCTAssertTrue(s.save(loaded))
+        XCTAssertTrue(s.load().record("ridge-1").completed)
+    }
+
+    func testOneUnreadableLevelRecordDoesNotWipeTheOthers() throws {
+        let s = store()
+        try FileManager.default.createDirectory(at: s.directory, withIntermediateDirectories: true)
+        try Data(#"{"version":1,"levels":{"ridge-1":null}}"#.utf8).write(to: s.fileURL)
+        _ = s.load()
+        XCTAssertTrue(FileManager.default.fileExists(atPath: s.directory.appendingPathComponent("save.damaged.json").path))
+    }
+}

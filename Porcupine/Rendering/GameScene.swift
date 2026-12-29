@@ -32,6 +32,17 @@ final class GameScene: SKScene {
     /// Moves the view away from Pico, in world points, to leave room for menus.
     var cameraBias = CGPoint.zero
     private(set) var recording = InputRecording()
+    /// The best run so far, replayed beside the player in Time Trial.
+    var ghost: Ghost?
+    /// Time at each checkpoint in this run; -1 where one was not touched.
+    private(set) var splits: [Double] = []
+    /// Called at a checkpoint with the gap to the ghost: negative when ahead.
+    var onSplit: ((Double) -> Void)?
+    private var ghostWorld: GameWorld?
+    private var ghostFrames: [InputFrame] = []
+    private var ghostPrevious = Vec2.zero
+    private var ghostNode: PicoNode?
+    private var stormNode: SKNode?
 
     private var theme: WorldTheme
     private var cameraModel: CameraModel
@@ -117,6 +128,7 @@ final class GameScene: SKScene {
             nightTint.blendMode = .multiply
             cam.addChild(nightTint)
             buildVisuals()
+            setUpModeVisuals()
         }
         layout()
         cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
@@ -312,6 +324,11 @@ final class GameScene: SKScene {
             let frame = input.takeFrame()
             world.step(frame)
             recording.append(frame)
+            if var g = ghostWorld, g.tick < ghostFrames.count, !g.finished {
+                ghostPrevious = g.player.pos
+                g.step(ghostFrames[g.tick])
+                ghostWorld = g
+            }
             for e in world.events { handle(e) }
         }
         if steps == 16 { accumulator = 0 }
@@ -319,7 +336,81 @@ final class GameScene: SKScene {
         feedback?.gameSceneDidUpdate(self)
     }
 
+    private func setUpModeVisuals() {
+        splits = Array(repeating: -1, count: world.level.checkpoints.count)
+        if let ghost, ghostNode == nil {
+            ghostWorld = GameWorld(level: world.level, options: ghost.options)
+            ghostFrames = ghost.recording.frames
+            ghostPrevious = world.player.pos
+            let node = PicoNode()
+            node.alpha = 0.38
+            node.zPosition = Layer.pico - 2
+            worldNode.addChild(node)
+            ghostNode = node
+        }
+        if world.options.chaser, stormNode == nil {
+            let root = SKNode()
+            root.zPosition = Layer.decorFront + 5
+            let wall = SKSpriteNode(color: SKColor(hex: 0x2A2733), size: CGSize(width: 2400, height: 3000))
+            wall.anchorPoint = CGPoint(x: 1, y: 0.5)
+            wall.alpha = 0.9
+            root.addChild(wall)
+            // A ragged, rolling edge of cloud.
+            for i in 0..<34 {
+                let puff = SKSpriteNode(texture: Art.softDot)
+                let s = CGFloat(150 + (i * 37) % 110)
+                puff.size = CGSize(width: s, height: s)
+                puff.color = SKColor(hex: i % 3 == 0 ? 0x4A4658 : 0x2A2733)
+                puff.colorBlendFactor = 1
+                puff.position = CGPoint(x: CGFloat((i * 53) % 60) - 20, y: CGFloat(i - 17) * 62)
+                puff.name = "puff"
+                root.addChild(puff)
+            }
+            worldNode.addChild(root)
+            stormNode = root
+        }
+    }
+
+    private func renderGhost(alpha: Double, dt: CGFloat) {
+        guard let g = ghostWorld, let node = ghostNode else { return }
+        let p = g.player
+        var pos = p.pos
+        if ghostPrevious.distance(to: p.pos) < 60 { pos = Vec2.lerp(ghostPrevious, p.pos, alpha) }
+        node.position = (pos - p.normal * Tuning.bodyRadius).cg
+        var pose = PicoPose()
+        pose.grounded = p.grounded
+        pose.groundSpeed = CGFloat(p.gs) * CGFloat(p.facing)
+        let v = p.grounded ? p.normal.right * p.gs : p.vel
+        pose.velocity = CGVector(dx: v.x, dy: v.y)
+        pose.curled = p.isCurled
+        pose.crouching = p.crouching
+        pose.gripping = p.isGripping
+        pose.facing = p.facing
+        pose.surfaceAngle = CGFloat(atan2(p.normal.right.y, p.normal.right.x))
+        pose.cosmetics = cosmetics
+        node.update(pose, dt: dt)
+    }
+
+    private func renderStorm(dt: CGFloat) {
+        guard let storm = stormNode else { return }
+        storm.position = CGPoint(x: world.chaserX, y: world.player.pos.y)
+        for (i, puff) in storm.children.enumerated() where puff.name == "puff" {
+            puff.position.x = CGFloat((i * 53) % 60) - 20 + sin(clock * 2.2 + CGFloat(i) * 1.7) * 26
+        }
+        if !reducedMotion && Int(clock * 60) % 2 == 0 {
+            // Leaves torn loose ahead of the front.
+            particles.emit(at: CGPoint(x: world.chaserX + 30, y: world.player.pos.y + CGFloat(fxRandom.range(-260, 300))),
+                           velocity: CGVector(dx: fxRandom.range(240, 520), dy: fxRandom.range(-60, 120)),
+                           color: SKColor(hex: 0x6B6780), size: CGFloat(fxRandom.range(5, 11)), life: 0.5, alpha: 0.8,
+                           texture: Art.dot)
+        }
+    }
+
     private func handle(_ event: GameEvent) {
+        if case .checkpoint(let i) = event, i >= 0, i < splits.count, splits[i] < 0 {
+            splits[i] = world.time
+            if let ghost, i < ghost.splits.count, ghost.splits[i] > 0 { onSplit?(world.time - ghost.splits[i]) }
+        }
         let p = world.player
         let feet = p.feet.cg
         let dust = theme.surface(.grass).topLight.mixed(with: .white, 0.4)
@@ -422,7 +513,7 @@ final class GameScene: SKScene {
         pose.teetering = p.teetering
         pose.hurt = p.hurtLock > 0
         pose.invulnerable = p.invulnerable > 0 && !world.finished
-        pose.victorious = world.finished && p.speed < 20
+        pose.victorious = world.finished && !world.caught && p.speed < 20
         pose.quills = p.quills
         pose.facing = p.facing
         pose.surfaceAngle = CGFloat(atan2(p.normal.right.y, p.normal.right.x))
@@ -464,7 +555,7 @@ final class GameScene: SKScene {
 
         let flowStrength = CGFloat(world.flowLevel - 1) / 3
         let speedStrength = max(0, min(1, CGFloat(p.speed - 300) / 320))
-        trail.color = cosmetics.tip
+        trail.color = cosmetics.trail
         trail.update(head: shown.pos.cg, strength: reducedMotion ? 0 : max(flowStrength, speedStrength * 0.6))
 
         if world.flowLevel == 4 && !reducedMotion && Int(clock * 60) % 4 == 0 {
@@ -482,6 +573,8 @@ final class GameScene: SKScene {
         }
         updateFaisca(near: shown.pos, dt: dt)
         enemyNodes?.update(world: world, clock: clock)
+        renderGhost(alpha: alpha, dt: dt)
+        renderStorm(dt: dt)
         if let b = world.boss { bossNode?.update(b, clock: clock) }
         if Int(clock * 60) % 3 == 0 {
             for vent in steamVents where abs(vent.midX - shown.pos.x) < 700 {

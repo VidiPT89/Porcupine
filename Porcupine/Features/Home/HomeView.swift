@@ -36,12 +36,19 @@ struct HomeView: View {
                 }
                 .padding(.top, 18)
                 Spacer(minLength: 20)
-                VStack(spacing: 12) {
+                VStack(spacing: 10) {
                     BigButton(title: app.t(.play), icon: "play.fill", kind: .primary, identifier: "home.play") { play() }
-                    BigButton(title: app.t(.training), icon: "figure.run", identifier: "home.training") { app.go(.game(TrainingRoom.id)) }
+                    HStack(spacing: 10) {
+                        BigButton(title: app.t(.dailyTrail), icon: "calendar", identifier: "home.daily") { app.go(.game(.daily(app.today))) }
+                        BigButton(title: app.t(.modes), icon: "flag.checkered", identifier: "home.modes") { app.go(.modes) }
+                    }
+                    HStack(spacing: 10) {
+                        BigButton(title: app.t(.collection), icon: "tshirt.fill", identifier: "home.collection") { app.go(.collection) }
+                        BigButton(title: app.t(.records), icon: "trophy.fill", identifier: "home.records") { app.go(.records) }
+                    }
                     BigButton(title: app.t(.settings), icon: "gearshape.fill", identifier: "home.settings") { app.showSettings = true }
                 }
-                .frame(width: 270)
+                .frame(width: 400)
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 12)
@@ -58,7 +65,8 @@ struct HomeView: View {
         let s = GameScene(level: MenuRoom.make(), options: RunOptions(invincible: true), night: scheme == .dark, input: input)
         s.asleep = true
         s.reducedMotion = reduceMotion
-        s.cameraBias = CGPoint(x: 150, y: 20)
+        s.cameraBias = CGPoint(x: 190, y: 20)
+        s.cosmetics = app.cosmetics
         scene = s
     }
 
@@ -69,7 +77,7 @@ struct HomeView: View {
         scene?.asleep = false
         scene?.wake()
         DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.05 : 0.45)) {
-            app.go(.map)
+            if app.route == .home { app.go(.map) }
             leaving = false
         }
     }

@@ -41,7 +41,7 @@ enum L: String, CaseIterable {
     case timeTrialHint, dailyHint, endlessHint, trainingHint, ghost, noGhost, split, streakDays, today, distance, metres, bestDistance, caughtTitle
     case scarves, trails, quillStyles, selected, select, lockedItem, earned
     case statChestnuts, statContraptions, statRuns, statPlayTime, statBestFlow, statLumes, statSparks, statStreak
-    case showGhost
+    case showGhost, timeTrialEmpty, newAchievement, aheadOfGhost, behindGhost, runOver, dailyDone, streakNow, chooseLevel
     // Requirements
     case reqFree, reqLumes, reqSparks, reqChestnuts, reqContraptions, reqEndless, reqStreak, reqFlow, reqMedal, reqLevel
     case reqAnyLevel, reqAllSparks, reqThreeLumes, reqCleanRun, reqDaily
@@ -120,8 +120,8 @@ enum Texts {
         .restart: "Recomeçar",
         .exitToMap: "Sair para o mapa",
         .exitToHome: "Sair",
-        .quillsCount: "%d espinhos",
-        .chestnutsCount: "%d castanhas",
+        .quillsCount: "Espinhos: %d",
+        .chestnutsCount: "Castanhas: %d",
         .flowLevel: "Fluxo x%d",
         .timeLabel: "Tempo %@",
         .aurora: "Aurora",
@@ -180,7 +180,7 @@ enum Texts {
         .website: "Sítio na Internet",
         .github: "GitHub",
         .privacy: "Política de privacidade",
-        .privacyBody: "O Porcupine não recolhe, não transmite nem vende dados. Não tem publicidade, análise de utilização nem rastreio. As definições e o progresso ficam guardados apenas neste dispositivo e podes apagá-los nas Definições. As ligações para o sítio e para o GitHub abrem serviços externos, com políticas próprias.",
+        .privacyBody: "O Porcupine não recolhe, não transmite nem vende dados. Não tem publicidade, análise de utilização nem rastreio. As definições e o progresso ficam guardados apenas neste dispositivo. Podes apagar o progresso nas Definições, e tudo desaparece ao apagar a app. As ligações para o sítio e para o GitHub abrem serviços externos, com políticas próprias.",
         .close: "Fechar",
         .done: "Concluído",
         .on: "Ligado",
@@ -225,6 +225,14 @@ enum Texts {
         .statSparks: "Centelhas encontradas",
         .statStreak: "Melhor sequência de dias",
         .showGhost: "Mostrar fantasma",
+        .timeTrialEmpty: "Conclui um nível na Aventura para o correres aqui.",
+        .newAchievement: "Conquista: %@",
+        .aheadOfGhost: "%@ à frente",
+        .behindGhost: "%@ atrás",
+        .runOver: "Fim da corrida",
+        .dailyDone: "Trilho concluído",
+        .streakNow: "Sequência",
+        .chooseLevel: "Escolhe um nível",
         .reqFree: "Disponível desde o início",
         .reqLumes: "Acende %d Lumes",
         .reqSparks: "Encontra %d centelhas",
@@ -317,8 +325,8 @@ enum Texts {
         .restart: "Restart",
         .exitToMap: "Exit to map",
         .exitToHome: "Exit",
-        .quillsCount: "%d quills",
-        .chestnutsCount: "%d chestnuts",
+        .quillsCount: "Quills: %d",
+        .chestnutsCount: "Chestnuts: %d",
         .flowLevel: "Flow x%d",
         .timeLabel: "Time %@",
         .aurora: "Aurora",
@@ -377,7 +385,7 @@ enum Texts {
         .website: "Website",
         .github: "GitHub",
         .privacy: "Privacy policy",
-        .privacyBody: "Porcupine does not collect, transmit or sell any data. It has no advertising, analytics or tracking. Settings and progress are stored only on this device and can be erased in Settings. The links to the website and to GitHub open external services with their own policies.",
+        .privacyBody: "Porcupine does not collect, transmit or sell any data. It has no advertising, analytics or tracking. Settings and progress are stored only on this device. You can erase your progress in Settings, and everything goes when you delete the app. The links to the website and to GitHub open external services with their own policies.",
         .close: "Close",
         .done: "Done",
         .on: "On",
@@ -422,6 +430,14 @@ enum Texts {
         .statSparks: "Sparks found",
         .statStreak: "Best streak of days",
         .showGhost: "Show ghost",
+        .timeTrialEmpty: "Finish a level in Adventure to race it here.",
+        .newAchievement: "Achievement: %@",
+        .aheadOfGhost: "%@ ahead",
+        .behindGhost: "%@ behind",
+        .runOver: "Run over",
+        .dailyDone: "Trail complete",
+        .streakNow: "Streak",
+        .chooseLevel: "Choose a level",
         .reqFree: "Available from the start",
         .reqLumes: "Light %d Lumes",
         .reqSparks: "Find %d sparks",

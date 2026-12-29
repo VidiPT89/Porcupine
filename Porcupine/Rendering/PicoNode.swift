@@ -31,6 +31,7 @@ struct PicoCosmetics: Equatable {
     var scarf = SKColor(hex: 0xE8702A)
     var scarfDark = SKColor(hex: 0xC2541A)
     var tip = SKColor(hex: 0xF5B041)
+    var trail = SKColor(hex: 0xF5B041)
     /// 0 straight, 1 curved, 2 forked, 3 short and thick, 4 long and thin, 5 feathered.
     var quillStyle = 0
 }

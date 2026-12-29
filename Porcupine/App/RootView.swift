@@ -14,8 +14,14 @@ struct RootView: View {
                 HomeView().transition(.opacity)
             case .map:
                 MapView().transition(.opacity)
-            case .game(let id):
-                GameView(levelID: id).id(id).transition(.opacity)
+            case .modes:
+                ModesView().transition(.opacity)
+            case .collection:
+                CollectionView().transition(.opacity)
+            case .records:
+                RecordsView().transition(.opacity)
+            case .game(let mode):
+                GameView(mode: mode).id(mode).transition(.opacity)
             }
         }
         .fullScreenCover(isPresented: $app.showSettings) {

@@ -6,7 +6,16 @@ extension GameWorld {
     mutating func stepPlayer(_ raw: InputFrame) {
         let dt = Tuning.dt
         var input = raw
-        if options.autoRun { input.moveX = 1 }
+        if options.autoRun {
+            if let b = boss, b.active, !b.defeated {
+                // Run back and forth past the machine instead of leaving it behind.
+                let dx = b.pos.x - player.pos.x
+                if dx > 240 { player.autoDir = 1 } else if dx < -240 { player.autoDir = -1 }
+            } else {
+                player.autoDir = 1
+            }
+            input.moveX = player.autoDir > 0 ? 1 : -1
+        }
         if finished { input = InputFrame(moveX: 0) }
 
         player.invulnerable = max(0, player.invulnerable - dt)

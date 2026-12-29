@@ -41,6 +41,7 @@ struct Preferences: Codable, Equatable {
     var gameSpeed = 1.0
     var invincible = false
     var showTimer = true
+    var showGhost = true
 
     /// True when the run should stay out of the records.
     var assisted: Bool { gameSpeed < 0.999 || invincible }
@@ -61,6 +62,7 @@ struct Preferences: Codable, Equatable {
         gameSpeed = Preferences.speeds.min { abs($0 - speed) < abs($1 - speed) } ?? 1
         invincible = (try? c.decode(Bool.self, forKey: .invincible)) ?? false
         showTimer = (try? c.decode(Bool.self, forKey: .showTimer)) ?? true
+        showGhost = (try? c.decode(Bool.self, forKey: .showGhost)) ?? true
     }
 
     static let key = "preferences"

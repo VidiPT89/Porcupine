@@ -1,9 +1,18 @@
 import SwiftUI
+import SpriteKit
+
+/// What kind of run is being played. It decides the level, the rules and what gets recorded.
+enum RunMode: Hashable {
+    case adventure(String)
+    case timeTrial(String)
+    case daily(DayKey)
+    case endless
+    case training
+}
 
 enum Route: Equatable {
-    case splash, home, map
-    /// A level id from the catalogue, or the training room.
-    case game(String)
+    case splash, home, map, modes, collection, records
+    case game(RunMode)
 }
 
 /// The app's shared state: the player's choices, their progress and where they are.
@@ -25,6 +34,7 @@ final class AppModel {
     let uiTesting: Bool
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let store: SaveStore
+    @ObservationIgnored let ghosts: GhostStore
 
     init(arguments: [String] = ProcessInfo.processInfo.arguments) {
         uiTesting = arguments.contains("-uiTesting")
@@ -34,7 +44,9 @@ final class AppModel {
             let d = UserDefaults(suiteName: suite) ?? .standard
             d.removePersistentDomain(forName: suite)
             defaults = d
-            store = SaveStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("porcupine-ui-\(UUID().uuidString)"))
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent("porcupine-ui-\(UUID().uuidString)")
+            store = SaveStore(directory: temp)
+            ghosts = GhostStore(directory: temp)
             var p = Preferences(language: .en)
             p.musicVolume = 0
             p.effectsVolume = 0
@@ -43,6 +55,7 @@ final class AppModel {
         } else {
             defaults = .standard
             store = SaveStore(directory: SaveStore.standardDirectory)
+            ghosts = GhostStore(directory: SaveStore.standardDirectory)
             prefs = Preferences.load(from: .standard, deviceLanguages: Locale.preferredLanguages)
             route = .splash
         }
@@ -53,7 +66,13 @@ final class AppModel {
             let value = arguments[i + 1]
             if value == "map" { route = .map }
             else if value == "settings" { route = .home; showSettings = true }
-            else if value.hasPrefix("game:") { route = .game(String(value.dropFirst(5))) }
+            else if value == "modes" { route = .modes }
+            else if value == "collection" { route = .collection }
+            else if value == "records" { route = .records }
+            else if value == "daily" { route = .game(.daily(DayKey(date: Date()))) }
+            else if value == "endless" { route = .game(.endless) }
+            else if value == "training" { route = .game(.training) }
+            else if value.hasPrefix("game:") { route = .game(.adventure(String(value.dropFirst(5)))) }
             else { route = .home }
         }
         #endif
@@ -104,14 +123,73 @@ final class AppModel {
         AudioEngine.shared.setVolumes(music: prefs.musicVolume, effects: prefs.effectsVolume)
     }
 
+    // MARK: Collection
+
+    /// How Pico looks with what is selected in the collection.
+    var cosmetics: PicoCosmetics {
+        var c = PicoCosmetics()
+        let scarf = Collection.scarves[min(max(0, save.scarf), Collection.scarves.count - 1)]
+        c.scarf = SKColor(hex: scarf.colour)
+        c.scarfDark = SKColor(hex: scarf.shade)
+        c.trail = SKColor(hex: Collection.trails[min(max(0, save.trail), Collection.trails.count - 1)].colour)
+        c.quillStyle = min(max(0, save.quillStyle), Collection.quills.count - 1)
+        return c
+    }
+
+    var today: DayKey { DayKey(date: Date()) }
+
+    enum Cosmetic { case scarf, trail, quills }
+
+    /// Selects an item of the collection, if it has been opened.
+    func choose(_ kind: Cosmetic, _ index: Int) {
+        switch kind {
+        case .scarf: if Collection.scarves[index].requirement.isMet(save) { save.scarf = index }
+        case .trail: if Collection.trails[index].requirement.isMet(save) { save.trail = index }
+        case .quills: if Collection.quills[index].requirement.isMet(save) { save.quillStyle = index }
+        }
+        persist()
+    }
+
     // MARK: Progress
+
+    /// Achievements earned by the last thing recorded, to announce on the result screen.
+    var freshAchievements: [Achievement] = []
 
     @discardableResult
     func record(_ result: RunResult, level: LevelData) -> RunOutcome {
         let outcome = save.apply(result, level: level)
+        freshAchievements = save.collectAchievements()
         persist()
-        if let next = LevelCatalog.next(after: result.levelID) { selectedLevel = next.id }
+        if outcome.firstClear, let next = LevelCatalog.next(after: result.levelID) { selectedLevel = next.id }
         return outcome
+    }
+
+    /// Records a finished Trail of the Day. Returns true when the time is the best of that day.
+    @discardableResult
+    func recordDaily(_ result: RunResult, day: DayKey) -> Bool {
+        let best = save.completeDaily(day, time: result.time, assisted: result.assisted)
+        save.stats.chestnuts += result.chestnuts
+        save.stats.defeated += result.defeated
+        save.stats.playTime += result.time
+        save.stats.bestFlow = max(save.stats.bestFlow, result.bestFlow)
+        freshAchievements = save.collectAchievements()
+        persist()
+        return best
+    }
+
+    /// Records an Endless Run. Returns true when the distance is a new best.
+    @discardableResult
+    func recordEndless(_ result: RunResult, distance: Double) -> Bool {
+        let best = !result.assisted && distance > save.stats.endlessBest
+        if best { save.stats.endlessBest = distance }
+        save.stats.chestnuts += result.chestnuts
+        save.stats.defeated += result.defeated
+        save.stats.playTime += result.time
+        save.stats.runs += 1
+        save.stats.bestFlow = max(save.stats.bestFlow, result.bestFlow)
+        freshAchievements = save.collectAchievements()
+        persist()
+        return best
     }
 
     func persist() {
@@ -120,6 +198,7 @@ final class AppModel {
 
     func eraseProgress() {
         store.erase()
+        ghosts.eraseAll()
         save = SaveGame()
         selectedLevel = LevelCatalog.levels.first?.id
     }

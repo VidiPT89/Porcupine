@@ -99,7 +99,9 @@ final class AudioEngine {
     func resume() {
         queue.async {
             guard self.built else { return }
-            if self.ensureRunning() { self.startMusic() }
+            // Coming back from Control Centre leaves the music playing; only restart what was stopped.
+            let wasRunning = self.engine.isRunning
+            if self.ensureRunning() && !(wasRunning && self.musicPlayers.contains { $0.isPlaying }) { self.startMusic() }
         }
     }
 
