@@ -27,6 +27,10 @@ final class GameScene: SKScene {
         }
     }
     var cosmetics = PicoCosmetics()
+    /// Used by the home screen, where Pico naps on a hill until the player taps Play.
+    var asleep = false
+    /// Moves the view away from Pico, in world points, to leave room for menus.
+    var cameraBias = CGPoint.zero
     private(set) var recording = InputRecording()
 
     private var theme: WorldTheme
@@ -38,6 +42,11 @@ final class GameScene: SKScene {
     private let particles = ParticleField()
     private let rope = SKShapeNode()
     private var terrainNodes: TerrainNodes?
+    private var enemyNodes: EnemyNodes?
+    private var decor: DecorNodes?
+    private let faisca = SKSpriteNode(texture: Art.softDot)
+    private let faiscaCore = SKSpriteNode(texture: Art.dot)
+    private var faiscaPos = CGPoint.zero
     private var backdrop: Backdrop?
     private let nightTint = SKSpriteNode(color: .clear, size: .zero)
     private var objectRoot = SKNode()
@@ -89,6 +98,17 @@ final class GameScene: SKScene {
             rope.lineCap = .round
             rope.zPosition = Layer.pico - 1
             worldNode.addChild(rope)
+            faisca.size = CGSize(width: 46, height: 46)
+            faisca.color = SKColor(hex: 0xFFE9B0)
+            faisca.colorBlendFactor = 1
+            faisca.blendMode = .add
+            faisca.zPosition = Layer.effects + 1
+            faiscaCore.size = CGSize(width: 7, height: 7)
+            faiscaCore.color = SKColor(hex: 0xFFF6D8)
+            faiscaCore.colorBlendFactor = 1
+            faisca.addChild(faiscaCore)
+            faiscaPos = (world.player.pos + Vec2(-30, 40)).cg
+            worldNode.addChild(faisca)
             nightTint.zPosition = Layer.tint
             nightTint.blendMode = .multiply
             cam.addChild(nightTint)
@@ -114,6 +134,11 @@ final class GameScene: SKScene {
         input.viewSize = size
     }
 
+    /// A little start, used when Pico is woken on the home screen.
+    func wake() {
+        pico.impulse(5)
+    }
+
     /// Switches between the day and night versions of the world without restarting the run.
     func setNight(_ night: Bool) {
         guard night != theme.night else { return }
@@ -123,6 +148,8 @@ final class GameScene: SKScene {
 
     private func buildVisuals() {
         terrainNodes?.root.removeFromParent()
+        enemyNodes?.root.removeFromParent()
+        decor?.root.removeFromParent()
         backdrop?.root.removeFromParent()
         objectRoot.removeFromParent()
 
@@ -135,6 +162,12 @@ final class GameScene: SKScene {
         let t = TerrainNodes(level: world.level, theme: theme)
         worldNode.addChild(t.root)
         terrainNodes = t
+        let dn = DecorNodes(level: world.level, theme: theme)
+        worldNode.addChild(dn.root)
+        decor = dn
+        let en = EnemyNodes(world: world)
+        worldNode.addChild(en.root)
+        enemyNodes = en
 
         // Night lays a cool tint over the world; lights and Pico's amber tips still glow through it.
         nightTint.color = theme.night ? SKColor(hex: 0x8C9BD6) : .white
@@ -343,6 +376,7 @@ final class GameScene: SKScene {
         let braking = p.grounded && !p.isCurled && p.gs * Double(p.facing) < -40
         pose.braking = braking
         pose.cosmetics = cosmetics
+        pose.asleep = asleep
         if p.hooked {
             let hp = world.level.hooks[p.hookIndex]
             pose.ropeAngle = CGFloat(atan2(hp.y - shown.pos.y, hp.x - shown.pos.x))
@@ -380,6 +414,23 @@ final class GameScene: SKScene {
         trail.color = cosmetics.tip
         trail.update(head: shown.pos.cg, strength: reducedMotion ? 0 : max(flowStrength, speedStrength * 0.6))
 
+        if world.flowLevel == 4 && !reducedMotion && Int(clock * 60) % 4 == 0 {
+            // Aurora: ribbons of wind in Pico's colours while the Flow is at its peak.
+            let off = CGPoint(x: fxRandom.range(-260, 300), y: fxRandom.range(-140, 170))
+            particles.emit(at: CGPoint(x: shown.pos.x + off.x, y: shown.pos.y + off.y),
+                           velocity: CGVector(dx: -260, dy: 0), color: cosmetics.tip, size: CGFloat(fxRandom.range(50, 110)),
+                           life: 0.5, alpha: 0.5, texture: Art.streak, additive: true)
+        }
+        if theme.night && !reducedMotion && Int(clock * 60) % 24 == 0 {
+            // Fireflies drift through the night version of every world.
+            particles.emit(at: CGPoint(x: shown.pos.x + fxRandom.range(-380, 380), y: shown.pos.y + fxRandom.range(-120, 200)),
+                           velocity: CGVector(dx: fxRandom.range(-14, 14), dy: fxRandom.range(4, 20)),
+                           color: SKColor(hex: 0xE9F28A), size: 7, life: 2.2, alpha: 0.85, texture: Art.softDot, additive: true)
+        }
+        updateFaisca(near: shown.pos, dt: dt)
+        enemyNodes?.update(world: world, clock: clock)
+        decor?.update(pico: feet.cg, speed: CGFloat(v.x), dt: dt)
+
         terrainNodes?.updatePlatforms(world.view.platformOffset)
         syncPickups(near: p.pos)
         let pulse = 1 + 0.08 * sin(clock * 4)
@@ -389,6 +440,8 @@ final class GameScene: SKScene {
             cameraModel.update(dt: Double(dt), player: shown, bounds: world.level.bounds, aspect: aspect)
         }
         var camPos = cameraModel.center.cg
+        camPos.x += cameraBias.x
+        camPos.y += cameraBias.y
         if shake > 0.05 && !reducedMotion {
             camPos.x += CGFloat(fxRandom.range(-1, 1)) * shake
             camPos.y += CGFloat(fxRandom.range(-1, 1)) * shake
@@ -400,6 +453,28 @@ final class GameScene: SKScene {
         let scale = CGFloat(Tuning.viewHeight * cameraModel.zoom) / max(1, size.height)
         cam.setScale(scale)
         backdrop?.update(cameraX: camPos.x, cameraY: camPos.y - CGFloat(world.level.start.y), dt: dt)
+    }
+
+    /// The firefly keeps Pico company and leans towards the nearest spark he has not found.
+    private func updateFaisca(near p: Vec2, dt: CGFloat) {
+        let px = CGFloat(p.x), py = CGFloat(p.y)
+        var rest = CGPoint(x: px - CGFloat(world.player.facing) * 34, y: py + 44 + sin(clock * 2.2) * 6)
+        var glow: CGFloat = 0.55
+        var best = 520.0
+        for (i, s) in world.level.sparks.enumerated() where !world.sparkTaken[i] {
+            let d = s.distance(to: p)
+            if d < best {
+                best = d
+                let dir = (s - p).normalized
+                rest = CGPoint(x: px + CGFloat(dir.x) * 62, y: py + 20 + CGFloat(dir.y) * 62)
+                glow = 0.75 + 0.25 * sin(clock * 9)
+            }
+        }
+        let k = min(1, dt * 5)
+        faiscaPos.x += (rest.x - faiscaPos.x) * k
+        faiscaPos.y += (rest.y - faiscaPos.y) * k
+        faisca.position = faiscaPos
+        faisca.alpha = glow
     }
 
     /// Hides pickups the rules say are gone. Only looks near Pico, where changes can happen.

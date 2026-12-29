@@ -99,3 +99,40 @@ final class SaveTests: XCTestCase {
         }
     }
 }
+
+final class PreferencesTests: XCTestCase {
+    private func defaults() -> UserDefaults {
+        let name = "porcupine-tests-\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        return d
+    }
+
+    func testFirstLaunchFollowsTheDeviceLanguage() {
+        XCTAssertEqual(Preferences.load(from: defaults(), deviceLanguages: ["pt-PT"]).language, .pt)
+        XCTAssertEqual(Preferences.load(from: defaults(), deviceLanguages: ["de-DE"]).language, .en)
+    }
+
+    func testChoicesSurviveAndIgnoreTheDeviceAfterwards() {
+        let d = defaults()
+        var p = Preferences.load(from: d, deviceLanguages: ["pt-PT"])
+        p.language = .en
+        p.appearance = .dark
+        p.controls.leftHanded = true
+        p.gameSpeed = 0.7
+        p.store(in: d)
+        let again = Preferences.load(from: d, deviceLanguages: ["pt-PT"])
+        XCTAssertEqual(again, p)
+        XCTAssertTrue(again.assisted)
+    }
+
+    func testOutOfRangeValuesAreBroughtBack() throws {
+        let d = defaults()
+        d.set(Data(#"{"musicVolume":7,"gameSpeed":0.5,"controls":{"scale":9}}"#.utf8), forKey: Preferences.key)
+        let p = Preferences.load(from: d, deviceLanguages: [])
+        XCTAssertEqual(p.musicVolume, 1)
+        XCTAssertEqual(p.gameSpeed, 0.7)
+        XCTAssertEqual(p.controls.scale, 1.4)
+        XCTAssertEqual(p.appearance, .system)
+    }
+}

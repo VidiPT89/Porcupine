@@ -1,18 +1,6 @@
 import SwiftUI
 import GameController
 
-/// How the on-screen controls are laid out. Chosen in Settings.
-struct ControlSettings: Codable, Equatable {
-    /// 0.8 to 1.4 times the standard size.
-    var scale = 1.0
-    var opacity = 0.6
-    /// Extra distance from the screen edges, in points.
-    var insetX = 0.0
-    var insetY = 0.0
-    var leftHanded = false
-    var oneTouch = false
-}
-
 /// Where the buttons sit for a given screen. Shared by the game and the Settings preview.
 struct ControlLayout {
     var jumpCenter: CGPoint
