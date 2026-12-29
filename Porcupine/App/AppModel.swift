@@ -100,6 +100,7 @@ final class AppModel {
             else if value == "daily" { route = .game(.daily(DayKey(date: Date()))) }
             else if value == "endless" { route = .game(.endless) }
             else if value == "training" { route = .game(.training) }
+            else if value == "continue", let run = suspended { resumeRequested = true; route = .game(.adventure(run.levelID)) }
             else if value.hasPrefix("story:") { route = .story(String(value.dropFirst(6))) }
             else if value.hasPrefix("game:") { route = .game(.adventure(String(value.dropFirst(5)))) }
             else { route = .home }

@@ -190,6 +190,8 @@ struct GameView: View {
             HUDView(session: session, brand: brand, showTimer: app.prefs.showTimer) { pause() }
                 .zIndex(2)
                 .opacity(session.result == nil ? 1 : 0)
+                .accessibilityHidden(session.result != nil)
+                .allowsHitTesting(session.result == nil)
             if session.result == nil, let note = runNote {
                 VStack {
                     Text(verbatim: note)

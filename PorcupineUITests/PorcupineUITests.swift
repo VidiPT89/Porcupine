@@ -117,4 +117,59 @@ final class PorcupineUITests: XCTestCase {
         button("records.back").tap()
         XCTAssertTrue(button("home.play").waitForExistence(timeout: 5))
     }
+
+    func testALockedLevelCannotBeStarted() {
+        app.launch()
+        XCTAssertTrue(button("home.play").waitForExistence(timeout: 10))
+        button("home.play").tap()
+        XCTAssertTrue(button("map.level.ridge-2").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("map.level.ridge-2").isEnabled, "a locked level cannot be chosen")
+        XCTAssertTrue(button("map.level.ridge-2").label.contains("Locked"))
+        XCTAssertFalse(button("map.level.tiles-1").isEnabled)
+        // The start button still belongs to the first level, which is open.
+        XCTAssertTrue(button("map.start").isEnabled)
+        XCTAssertEqual(button("map.start").label, "Start")
+    }
+
+    func testTheOpeningSceneCanBeSkippedAndIsShownOnce() {
+        app.launchArguments.append("-showStory")
+        app.launch()
+        XCTAssertTrue(button("home.play").waitForExistence(timeout: 10))
+        button("home.play").tap()
+        XCTAssertTrue(button("map.start").waitForExistence(timeout: 5))
+        button("map.start").tap()
+        XCTAssertTrue(button("story.skip").waitForExistence(timeout: 5))
+        button("story.skip").tap()
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 8))
+        button("game.pause").tap()
+        button("pause.exit").tap()
+        XCTAssertTrue(button("map.start").waitForExistence(timeout: 5))
+        button("map.start").tap()
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 8), "the scene is not told a second time")
+    }
+
+    func testTheOpeningSceneEndsByItself() {
+        app.launchArguments.append("-showStory")
+        app.launch()
+        XCTAssertTrue(button("home.play").waitForExistence(timeout: 10))
+        button("home.play").tap()
+        XCTAssertTrue(button("map.start").waitForExistence(timeout: 5))
+        button("map.start").tap()
+        XCTAssertTrue(button("story.skip").waitForExistence(timeout: 5))
+        let began = Date()
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 30))
+        XCTAssertLessThan(Date().timeIntervalSince(began), 14, "the scene lasts about eight seconds")
+    }
+
+    func testTurningTheDeviceKeepsTheGameOnScreen() {
+        startFirstLevel()
+        XCUIDevice.shared.orientation = .landscapeRight
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 5))
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 5), "the game stays in landscape")
+        button("game.pause").tap()
+        XCTAssertTrue(button("pause.resume").waitForExistence(timeout: 3))
+    }
 }
