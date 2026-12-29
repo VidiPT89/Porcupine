@@ -1,6 +1,7 @@
 import Foundation
 
 /// Every number that shapes how Pico moves lives here.
+/// A few are variables so the debug tuning panel can change them while playing; release builds never write them.
 enum Tuning {
     /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
     static let engineVersion = 1
@@ -14,13 +15,13 @@ enum Tuning {
     static let bodyRadius = 16.0
 
     // MARK: Running
-    static let maxRunFlat = 360.0
-    static let maxRunDownhill = 520.0
-    static let maxRoll = 620.0
-    static let groundAccel = 520.0
-    static let airAccel = 700.0
-    static let brake = 1600.0
-    static let friction = 420.0
+    static var maxRunFlat = 360.0
+    static var maxRunDownhill = 520.0
+    static var maxRoll = 620.0
+    static var groundAccel = 520.0
+    static var airAccel = 700.0
+    static var brake = 1600.0
+    static var friction = 420.0
     static let rollFriction = 90.0
     static let rollBrake = 320.0
     /// Rolling friction applies only where the surface normal is at least this upright.
@@ -31,9 +32,9 @@ enum Tuning {
     static let overspeedDrag = 70.0
 
     // MARK: Air
-    static let gravity = 1500.0
-    static let jumpSpeed = 640.0
-    static let jumpCutSpeed = 260.0
+    static var gravity = 1500.0
+    static var jumpSpeed = 640.0
+    static var jumpCutSpeed = 260.0
     static let maxFallSpeed = 900.0
 
     // MARK: Slopes
@@ -70,8 +71,8 @@ enum Tuning {
     static let burstLift = 260.0
 
     // MARK: Hidden assists
-    static let coyoteTime = 0.1
-    static let jumpBufferTime = 0.12
+    static var coyoteTime = 0.1
+    static var jumpBufferTime = 0.12
     static let cornerCorrection = 6.0
     static let groundSnap = 14.0
 
