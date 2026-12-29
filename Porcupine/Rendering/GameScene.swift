@@ -1,0 +1,517 @@
+import SpriteKit
+
+/// Receives what happens in a run, for the HUD, sound and haptics.
+protocol GameSceneDelegate: AnyObject {
+    func gameScene(_ scene: GameScene, didEmit event: GameEvent)
+    func gameSceneDidUpdate(_ scene: GameScene)
+}
+
+/// Draws a run and advances it at a fixed 120 steps per second, whatever the screen's refresh rate.
+final class GameScene: SKScene {
+    private(set) var world: GameWorld
+    let input: InputController
+    weak var feedback: GameSceneDelegate?
+
+    /// 1 is full speed; the accessibility setting can slow the whole game down.
+    var speedFactor = 1.0
+    var running = true {
+        didSet { if running { lastTime = nil } }
+    }
+    var reducedMotion = false {
+        didSet {
+            cameraModel.reducedMotion = reducedMotion
+            backdrop?.calm = reducedMotion
+        }
+    }
+    var cosmetics = PicoCosmetics()
+    private(set) var recording = InputRecording()
+
+    private var theme: WorldTheme
+    private var cameraModel: CameraModel
+    private let cam = SKCameraNode()
+    private let worldNode = SKNode()
+    private let pico = PicoNode()
+    private let trail = TrailNode()
+    private let particles = ParticleField()
+    private let rope = SKShapeNode()
+    private var terrainNodes: TerrainNodes?
+    private var backdrop: Backdrop?
+    private let nightTint = SKSpriteNode(color: .clear, size: .zero)
+    private var objectRoot = SKNode()
+    private var chestnutNodes: [SKSpriteNode] = []
+    private var burrNodes: [SKSpriteNode] = []
+    private var sparkNodes: [SKSpriteNode] = []
+    private var powerNodes: [SKSpriteNode] = []
+    private var checkpointNodes: [CheckpointNode] = []
+    private var springNodes: [SKSpriteNode] = []
+
+    private var previous: PlayerState
+    private var accumulator = 0.0
+    private var lastTime: TimeInterval?
+    private var hitStop = 0.0
+    private var shake: CGFloat = 0
+    private var clock: CGFloat = 0
+    private var fxRandom = SeededRandom(seed: 99)
+    private var stepDust: CGFloat = 0
+    private var wasBraking = false
+
+    init(level: LevelData, options: RunOptions, night: Bool, input: InputController) {
+        world = GameWorld(level: level, options: options)
+        previous = world.player
+        self.input = input
+        theme = WorldTheme.make(world: level.world, night: night)
+        cameraModel = CameraModel(center: world.player.pos)
+        super.init(size: CGSize(width: 800, height: 400))
+        scaleMode = .resizeFill
+        anchorPoint = CGPoint(x: 0.5, y: 0.5)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    // MARK: Setup
+
+    override func didMove(to view: SKView) {
+        view.isMultipleTouchEnabled = true
+        view.ignoresSiblingOrder = true
+        if children.isEmpty {
+            addChild(worldNode)
+            addChild(cam)
+            camera = cam
+            worldNode.addChild(trail)
+            pico.zPosition = Layer.pico
+            worldNode.addChild(pico)
+            worldNode.addChild(particles.root)
+            rope.strokeColor = SKColor(hex: 0xF5B041)
+            rope.lineWidth = 2
+            rope.lineCap = .round
+            rope.zPosition = Layer.pico - 1
+            worldNode.addChild(rope)
+            nightTint.zPosition = Layer.tint
+            nightTint.blendMode = .multiply
+            cam.addChild(nightTint)
+            buildVisuals()
+        }
+        layout()
+        cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
+        render(alpha: 1, dt: 0)
+    }
+
+    override func didChangeSize(_ oldSize: CGSize) {
+        layout()
+    }
+
+    private var aspect: Double {
+        size.height > 0 ? Double(size.width / size.height) : 2
+    }
+
+    private func layout() {
+        guard size.width > 0 else { return }
+        backdrop?.layout(size: size)
+        nightTint.size = CGSize(width: size.width + 8, height: size.height + 8)
+        input.viewSize = size
+    }
+
+    /// Switches between the day and night versions of the world without restarting the run.
+    func setNight(_ night: Bool) {
+        guard night != theme.night else { return }
+        theme = WorldTheme.make(world: world.level.world, night: night)
+        if scene?.view != nil { buildVisuals(); layout() }
+    }
+
+    private func buildVisuals() {
+        terrainNodes?.root.removeFromParent()
+        backdrop?.root.removeFromParent()
+        objectRoot.removeFromParent()
+
+        backgroundColor = theme.skyBottom
+        let b = Backdrop(theme: theme, seed: UInt64(world.level.world) &* 31 &+ 7)
+        b.calm = reducedMotion
+        cam.addChild(b.root)
+        backdrop = b
+
+        let t = TerrainNodes(level: world.level, theme: theme)
+        worldNode.addChild(t.root)
+        terrainNodes = t
+
+        // Night lays a cool tint over the world; lights and Pico's amber tips still glow through it.
+        nightTint.color = theme.night ? SKColor(hex: 0x8C9BD6) : .white
+        nightTint.alpha = theme.night ? 1 : 0
+        nightTint.isHidden = !theme.night
+
+        buildObjects()
+    }
+
+    private func buildObjects() {
+        objectRoot = SKNode()
+        objectRoot.zPosition = Layer.objects
+        worldNode.addChild(objectRoot)
+        let d = world.level
+
+        chestnutNodes = d.chestnuts.enumerated().map { i, p in
+            let n = SKSpriteNode(texture: Art.chestnut)
+            n.position = p.cg
+            n.isHidden = world.chestnutTaken[i]
+            objectRoot.addChild(n)
+            return n
+        }
+        burrNodes = d.burrs.enumerated().map { i, p in
+            let n = SKSpriteNode(texture: Art.burr)
+            n.position = p.cg
+            n.isHidden = world.burrTaken[i]
+            objectRoot.addChild(n)
+            return n
+        }
+        sparkNodes = d.sparks.enumerated().map { i, p in
+            let n = SKSpriteNode(texture: Art.spark)
+            n.position = p.cg
+            n.isHidden = world.sparkTaken[i]
+            let halo = SKSpriteNode(texture: Art.softDot)
+            halo.size = CGSize(width: 90, height: 90)
+            halo.color = SKColor(hex: 0xF5B041)
+            halo.colorBlendFactor = 1
+            halo.alpha = 0.5
+            halo.blendMode = .add
+            halo.zPosition = -1
+            n.addChild(halo)
+            objectRoot.addChild(n)
+            return n
+        }
+        powerNodes = d.powerUps.enumerated().map { i, p in
+            let n = SKSpriteNode(texture: Art.power(p.kind))
+            n.position = p.position.cg
+            n.isHidden = world.powerTaken[i]
+            objectRoot.addChild(n)
+            return n
+        }
+        for h in d.hooks {
+            let n = SKSpriteNode(texture: Art.ring)
+            n.position = CGPoint(x: h.x, y: h.y + 8)
+            objectRoot.addChild(n)
+        }
+        springNodes = d.springs.map { s in
+            let n = SKSpriteNode(texture: Art.springPad)
+            n.position = s.position.cg
+            n.zRotation = CGFloat(atan2(s.direction.y, s.direction.x)) - .pi / 2
+            objectRoot.addChild(n)
+            return n
+        }
+        for h in d.hazards where h.kind == .thorns {
+            var x = h.rect.minX + 16
+            while x < h.rect.maxX + 1 {
+                let n = SKSpriteNode(texture: Art.thorns)
+                n.position = CGPoint(x: x, y: h.rect.minY + 10)
+                objectRoot.addChild(n)
+                x += 32
+            }
+        }
+        checkpointNodes = d.checkpoints.enumerated().map { i, p in
+            let n = CheckpointNode(theme: theme)
+            n.position = p.cg
+            n.setLit(i <= world.checkpoint, animated: false)
+            objectRoot.addChild(n)
+            return n
+        }
+        let gate = GoalNode(theme: theme)
+        gate.position = d.goal.cg
+        objectRoot.addChild(gate)
+    }
+
+    // MARK: Loop
+
+    override func update(_ currentTime: TimeInterval) {
+        let frameDt = min(0.1, currentTime - (lastTime ?? currentTime))
+        lastTime = currentTime
+        guard running else { return }
+
+        input.poll()
+        accumulator += frameDt * speedFactor
+        var steps = 0
+        while accumulator >= Tuning.dt && steps < 16 {
+            accumulator -= Tuning.dt
+            steps += 1
+            if hitStop > 0 {
+                hitStop -= Tuning.dt
+                continue
+            }
+            previous = world.player
+            let frame = input.takeFrame()
+            world.step(frame)
+            recording.append(frame)
+            for e in world.events { handle(e) }
+        }
+        if steps == 16 { accumulator = 0 }
+        render(alpha: accumulator / Tuning.dt, dt: CGFloat(frameDt))
+        feedback?.gameSceneDidUpdate(self)
+    }
+
+    private func handle(_ event: GameEvent) {
+        let p = world.player
+        let feet = p.feet.cg
+        let dust = theme.surface(.grass).topLight.mixed(with: .white, 0.4)
+        switch event {
+        case .jump, .airJump, .wallJump:
+            pico.impulse(3.2)
+            particles.dust(at: feet, direction: 0, amount: 5, color: dust, rng: &fxRandom)
+        case .land(let impact):
+            pico.impulse(-min(5.5, CGFloat(impact) / 150))
+            if impact > 250 {
+                particles.dust(at: feet, direction: 0, amount: min(10, Int(impact / 80)), color: dust, rng: &fxRandom)
+            }
+            if impact > 700 { shake = max(shake, 4) }
+        case .dashRelease(let level):
+            particles.burst(at: feet, color: cosmetics.tip, amount: 6 + level * 4, speed: 80...260, rng: &fxRandom)
+            particles.dust(at: feet, direction: CGFloat(-p.facing), amount: 8, color: dust, rng: &fxRandom)
+            shake = max(shake, CGFloat(level) * 1.5)
+        case .dashCharge:
+            particles.burst(at: feet, color: cosmetics.tip, amount: 5, speed: 40...120, rng: &fxRandom)
+        case .bump:
+            shake = max(shake, 3)
+            particles.dust(at: p.pos.cg, direction: CGFloat(-p.facing), amount: 6, color: dust, rng: &fxRandom)
+        case .burst(let at):
+            particles.burst(at: at.cg, color: cosmetics.tip, amount: 26, speed: 160...420, rng: &fxRandom, gravity: 200)
+            shake = max(shake, 5)
+            hitStop = 0.04
+        case .hurt:
+            particles.burst(at: p.pos.cg, color: PicoColors.quill, amount: 8, speed: 120...300, rng: &fxRandom, additive: false)
+            shake = max(shake, 6)
+            hitStop = 0.05
+        case .chestnut(let at, _):
+            particles.burst(at: at.cg, color: SKColor(hex: 0xFFE3A1), amount: 4, speed: 40...120, rng: &fxRandom,
+                            size: 2...4, life: 0.2...0.35, gravity: 0)
+        case .burr(let at):
+            particles.burst(at: at.cg, color: SKColor(hex: 0x86A948), amount: 14, speed: 120...320, rng: &fxRandom, additive: false)
+            particles.burst(at: at.cg, color: SKColor(hex: 0xF5B041), amount: 10, speed: 80...240, rng: &fxRandom)
+        case .spark(_, let at):
+            particles.burst(at: at.cg, color: SKColor(hex: 0xFFE9B0), amount: 30, speed: 80...380, rng: &fxRandom,
+                            life: 0.5...1.0, gravity: 60)
+        case .checkpoint(let i):
+            if i < checkpointNodes.count { checkpointNodes[i].setLit(true, animated: true) }
+        case .respawn:
+            pico.resetTrail()
+            trail.reset()
+            previous = world.player
+            cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
+        case .spring(let at):
+            pico.impulse(4)
+            particles.burst(at: at.cg, color: SKColor(hex: 0xE8702A), amount: 8, speed: 80...220, rng: &fxRandom)
+        case .enemyDefeated(_, let at):
+            particles.burst(at: at.cg, color: SKColor(hex: 0xD9B45C), amount: 14, speed: 120...360, rng: &fxRandom,
+                            size: 3...7, life: 0.5...0.9, additive: false)
+            hitStop = 0.04
+            shake = max(shake, 3)
+        case .goal:
+            particles.burst(at: world.level.goal.cg + CGPoint(x: 0, y: 120), color: SKColor(hex: 0xFFE9B0), amount: 40,
+                            speed: 120...460, rng: &fxRandom, life: 0.6...1.3, gravity: 120)
+        default:
+            break
+        }
+        feedback?.gameScene(self, didEmit: event)
+    }
+
+    // MARK: Drawing
+
+    private func render(alpha: Double, dt: CGFloat) {
+        clock += dt
+        let p = world.player
+        // Draw between the last two steps, unless Pico was moved a long way at once.
+        var shown = p
+        if previous.pos.distance(to: p.pos) < 60 {
+            shown.pos = Vec2.lerp(previous.pos, p.pos, alpha)
+        }
+
+        let feet = shown.pos - p.normal * Tuning.bodyRadius
+        pico.position = feet.cg
+        var pose = PicoPose()
+        pose.grounded = p.grounded
+        pose.groundSpeed = CGFloat(p.gs) * CGFloat(p.facing)
+        let v = p.grounded ? p.normal.right * p.gs : p.vel
+        pose.velocity = CGVector(dx: v.x, dy: v.y)
+        pose.curled = p.isCurled
+        pose.crouching = p.crouching
+        pose.chargeLevel = p.chargeLevel
+        pose.gripping = p.isGripping
+        pose.hooked = p.hooked
+        pose.teetering = p.teetering
+        pose.hurt = p.hurtLock > 0
+        pose.invulnerable = p.invulnerable > 0 && !world.finished
+        pose.victorious = world.finished && p.speed < 20
+        pose.quills = p.quills
+        pose.facing = p.facing
+        pose.surfaceAngle = CGFloat(atan2(p.normal.right.y, p.normal.right.x))
+        let braking = p.grounded && !p.isCurled && p.gs * Double(p.facing) < -40
+        pose.braking = braking
+        pose.cosmetics = cosmetics
+        if p.hooked {
+            let hp = world.level.hooks[p.hookIndex]
+            pose.ropeAngle = CGFloat(atan2(hp.y - shown.pos.y, hp.x - shown.pos.x))
+            let line = CGMutablePath()
+            line.move(to: shown.pos.cg)
+            line.addLine(to: hp.cg)
+            rope.path = line
+        } else if rope.path != nil {
+            rope.path = nil
+        }
+        pico.update(pose, dt: dt)
+
+        // Skid and running dust.
+        if braking && abs(p.gs) > 120 {
+            stepDust += dt
+            if stepDust > 0.04 {
+                stepDust = 0
+                particles.dust(at: feet.cg, direction: CGFloat(sign(p.gs)), amount: 1,
+                               color: theme.surface(.grass).topLight.mixed(with: .white, 0.4), rng: &fxRandom)
+            }
+        }
+        if !reducedMotion && p.speed > 470 && Int(clock * 60) % 3 == 0 {
+            // Speed lines streak past at high speed.
+            let dir = v.normalized
+            let off = CGPoint(x: fxRandom.range(-220, 260), y: fxRandom.range(-120, 160))
+            particles.emit(at: CGPoint(x: shown.pos.x + off.x, y: shown.pos.y + off.y),
+                           velocity: CGVector(dx: -dir.x * 500, dy: -dir.y * 500),
+                           color: .white, size: CGFloat(fxRandom.range(30, 70)), life: 0.22, alpha: 0.35,
+                           texture: Art.streak, rotation: CGFloat(atan2(dir.y, dir.x)))
+        }
+        particles.update(dt: dt)
+
+        let flowStrength = CGFloat(world.flowLevel - 1) / 3
+        let speedStrength = max(0, min(1, CGFloat(p.speed - 300) / 320))
+        trail.color = cosmetics.tip
+        trail.update(head: shown.pos.cg, strength: reducedMotion ? 0 : max(flowStrength, speedStrength * 0.6))
+
+        terrainNodes?.updatePlatforms(world.view.platformOffset)
+        syncPickups(near: p.pos)
+        let pulse = 1 + 0.08 * sin(clock * 4)
+        for n in sparkNodes where !n.isHidden { n.setScale(pulse) }
+
+        if dt > 0 {
+            cameraModel.update(dt: Double(dt), player: shown, bounds: world.level.bounds, aspect: aspect)
+        }
+        var camPos = cameraModel.center.cg
+        if shake > 0.05 && !reducedMotion {
+            camPos.x += CGFloat(fxRandom.range(-1, 1)) * shake
+            camPos.y += CGFloat(fxRandom.range(-1, 1)) * shake
+            shake *= pow(0.002, dt)
+        } else {
+            shake = 0
+        }
+        cam.position = camPos
+        let scale = CGFloat(Tuning.viewHeight * cameraModel.zoom) / max(1, size.height)
+        cam.setScale(scale)
+        backdrop?.update(cameraX: camPos.x, cameraY: camPos.y - CGFloat(world.level.start.y), dt: dt)
+    }
+
+    /// Hides pickups the rules say are gone. Only looks near Pico, where changes can happen.
+    private func syncPickups(near p: Vec2) {
+        let reach = Tuning.magnetRadius + 40
+        var i = world.runtime.firstChestnut(atOrAfter: p.x - reach)
+        while i < world.runtime.chestnutXs.count && world.runtime.chestnutXs[i] <= p.x + reach {
+            let idx = world.runtime.chestnutOrder[i]
+            if world.chestnutTaken[idx] { chestnutNodes[idx].isHidden = true }
+            i += 1
+        }
+        for (i, n) in burrNodes.enumerated() where world.burrTaken[i] { n.isHidden = true }
+        for (i, n) in sparkNodes.enumerated() where world.sparkTaken[i] { n.isHidden = true }
+        for (i, n) in powerNodes.enumerated() where world.powerTaken[i] { n.isHidden = true }
+    }
+
+    // MARK: Touches
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let view else { return }
+        for t in touches { input.touchBegan(ObjectIdentifier(t), at: t.location(in: view)) }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard let view else { return }
+        for t in touches { input.touchMoved(ObjectIdentifier(t), to: t.location(in: view)) }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches { input.touchEnded(ObjectIdentifier(t)) }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for t in touches { input.touchEnded(ObjectIdentifier(t)) }
+    }
+}
+
+private func + (l: CGPoint, r: CGPoint) -> CGPoint { CGPoint(x: l.x + r.x, y: l.y + r.y) }
+
+/// A lantern post that lights up when Pico passes: the checkpoint.
+final class CheckpointNode: SKNode {
+    private let flame = SKShapeNode(circleOfRadius: 7)
+    private let halo = SKSpriteNode(texture: Art.softDot)
+
+    init(theme: WorldTheme) {
+        super.init()
+        let post = SKShapeNode(rect: CGRect(x: -2.5, y: 0, width: 5, height: 62), cornerRadius: 2)
+        post.fillColor = SKColor(hex: 0x4A3024)
+        post.strokeColor = .clear
+        addChild(post)
+        let cage = SKShapeNode(rect: CGRect(x: -11, y: 58, width: 22, height: 26), cornerRadius: 5)
+        cage.fillColor = SKColor(hex: 0x2A2320)
+        cage.strokeColor = SKColor(hex: 0xB58A3C)
+        cage.lineWidth = 2.5
+        addChild(cage)
+        flame.position = CGPoint(x: 0, y: 70)
+        flame.strokeColor = .clear
+        flame.zPosition = 1
+        addChild(flame)
+        halo.position = flame.position
+        halo.size = CGSize(width: 120, height: 120)
+        halo.color = SKColor(hex: 0xF5B041)
+        halo.colorBlendFactor = 1
+        halo.blendMode = .add
+        halo.zPosition = 2
+        addChild(halo)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func setLit(_ lit: Bool, animated: Bool) {
+        flame.fillColor = lit ? SKColor(hex: 0xFFD98A) : SKColor(hex: 0x5A4A40)
+        halo.alpha = lit ? 0.55 : 0
+        if lit && animated {
+            halo.setScale(0.3)
+            halo.run(.scale(to: 1, duration: 0.35))
+        }
+    }
+}
+
+/// The gate at the end of a level: two posts holding one of the Lumes' lanterns.
+final class GoalNode: SKNode {
+    init(theme: WorldTheme) {
+        super.init()
+        for x in [-34.0, 34.0] {
+            let post = SKShapeNode(rect: CGRect(x: x - 5, y: 0, width: 10, height: 150), cornerRadius: 4)
+            post.fillColor = SKColor(hex: 0x6B4A36)
+            post.strokeColor = SKColor(hex: 0x4A3024)
+            post.lineWidth = 1.5
+            addChild(post)
+        }
+        let beam = SKShapeNode(rect: CGRect(x: -44, y: 144, width: 88, height: 12), cornerRadius: 5)
+        beam.fillColor = SKColor(hex: 0x8A5E40)
+        beam.strokeColor = SKColor(hex: 0x4A3024)
+        beam.lineWidth = 1.5
+        addChild(beam)
+        let lamp = SKShapeNode(circleOfRadius: 15)
+        lamp.position = CGPoint(x: 0, y: 122)
+        lamp.fillColor = SKColor(hex: 0xFFE9B0)
+        lamp.strokeColor = SKColor(hex: 0xB58A3C)
+        lamp.lineWidth = 3
+        lamp.zPosition = 1
+        addChild(lamp)
+        let halo = SKSpriteNode(texture: Art.softDot)
+        halo.position = lamp.position
+        halo.size = CGSize(width: 190, height: 190)
+        halo.color = SKColor(hex: 0xF5B041)
+        halo.colorBlendFactor = 1
+        halo.alpha = 0.6
+        halo.blendMode = .add
+        halo.zPosition = 2
+        addChild(halo)
+        halo.run(.repeatForever(.sequence([.scale(to: 1.12, duration: 1.1), .scale(to: 0.94, duration: 1.1)])))
+    }
+
+    required init?(coder: NSCoder) { nil }
+}
