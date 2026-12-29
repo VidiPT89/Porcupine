@@ -14,13 +14,13 @@ enum L: String, CaseIterable {
     // Home
     case play, training, settings, tagline
     // Map
-    case adventure, world1, world2, world3, world4, world5, world6
+    case adventure, world1, world2
     case levelRidge1, levelRidge2, levelRidge3, levelTiles1, levelTiles2, levelTiles3
     case bossKettle, bossTram
     case locked, bestTime, noTime, sparksFound, lumes, start, back
     // Game
     case pause, paused, resume, restart, exitToMap, exitToHome
-    case quillsCount, chestnutsCount, flowLevel, timeLabel, aurora
+    case quillsCount, chestnutsCount, flowLevel, timeLabel
     // Result
     case levelComplete, time, chestnuts, sparks, score, newBest, next, retry, map
     case lumeFinish, lumeSparks, lumeTime, assistedNote, timeToBeat
@@ -31,19 +31,20 @@ enum L: String, CaseIterable {
     case controls, controlSize, controlOpacity, controlInsetX, controlInsetY, leftHanded, oneTouch, oneTouchHint, preview
     case game, speed, speedHint, invincible, invincibleHint, showTimer
     case data, eraseProgress, eraseTitle, eraseMessage, erase, cancel, erased
-    case about, version, website, github, privacy, privacyBody, close, done
+    case about, version, github, privacy, privacyBody, close
     case on, off
     // Controls
     case jump, quill
     case skip
     // Modes
-    case modes, timeTrial, dailyTrail, endlessRun, showdownRush, collection, records, achievements
-    case timeTrialHint, dailyHint, endlessHint, trainingHint, ghost, noGhost, split, streakDays, today, distance, metres, bestDistance, caughtTitle
+    case modes, timeTrial, dailyTrail, endlessRun, collection, records, achievements
+    case timeTrialHint, dailyHint, endlessHint, trainingHint, ghost, split, streakDays, today, distance, metres, bestDistance, caughtTitle
     case scarves, trails, quillStyles, selected, select, lockedItem, earned
     case statChestnuts, statContraptions, statRuns, statPlayTime, statBestFlow, statLumes, statSparks, statStreak
     case continueRun, easyJumps, easyJumpsHint, saveFailed, announceCheckpoint, announceTired, announceSpark
     case storyIntro1a, storyIntro1b, storyIntro1c, storyOutro1a, storyOutro1b
-    case showGhost, timeTrialEmpty, newAchievement, aheadOfGhost, behindGhost, runOver, dailyDone, streakNow, chooseLevel
+    case storyIntro2a, storyIntro2b, storyIntro2c, storyOutro2a, storyOutro2b
+    case showGhost, timeTrialEmpty, newAchievement, aheadOfGhost, behindGhost, runOver, dailyDone, streakNow
     // Requirements
     case reqFree, reqLumes, reqSparks, reqChestnuts, reqContraptions, reqEndless, reqStreak, reqFlow, reqMedal, reqLevel
     case reqAnyLevel, reqAllSparks, reqThreeLumes, reqCleanRun, reqDaily
@@ -65,8 +66,14 @@ enum Texts {
         String(format: string(key, language), arguments: args)
     }
 
+    /// A gap in seconds, with the decimal separator of the language.
+    static func seconds(_ value: Double, _ language: Language) -> String {
+        let text = String(format: "%.2f s", abs(value))
+        return language == .pt ? text.replacingOccurrences(of: ".", with: ",") : text
+    }
+
     static func worldName(_ world: Int, _ language: Language) -> String {
-        let keys: [L] = [.world1, .world2, .world3, .world4, .world5, .world6]
+        let keys: [L] = [.world1, .world2]
         return world >= 1 && world <= keys.count ? string(keys[world - 1], language) : ""
     }
 
@@ -105,10 +112,6 @@ enum Texts {
         .adventure: "Aventura",
         .world1: "Serra das Brumas",
         .world2: "Bairro dos Azulejos",
-        .world3: "Salinas de Vidro",
-        .world4: "Montado de Cortiça",
-        .world5: "Costa dos Gigantes",
-        .world6: "A Grande Lanterna",
         .levelRidge1: "Primeiros Passos",
         .levelRidge2: "Troncos Ocos",
         .levelRidge3: "O Bule Trovão",
@@ -134,7 +137,6 @@ enum Texts {
         .chestnutsCount: "Castanhas: %d",
         .flowLevel: "Fluxo x%d",
         .timeLabel: "Tempo %@",
-        .aurora: "Aurora",
         .levelComplete: "Nível concluído",
         .time: "Tempo",
         .chestnuts: "Castanhas",
@@ -187,12 +189,10 @@ enum Texts {
         .erased: "Progresso apagado",
         .about: "Acerca",
         .version: "Versão",
-        .website: "Sítio na Internet",
         .github: "GitHub",
         .privacy: "Política de privacidade",
         .privacyBody: "O Porcupine não recolhe, não transmite nem vende dados. Não tem publicidade, análise de utilização nem rastreio. As definições e o progresso ficam guardados apenas neste dispositivo. Podes apagar o progresso nas Definições, e tudo desaparece ao apagar a app. As ligações para o sítio e para o GitHub abrem serviços externos, com políticas próprias.",
         .close: "Fechar",
-        .done: "Concluído",
         .on: "Ligado",
         .off: "Desligado",
         .jump: "Salto",
@@ -202,7 +202,6 @@ enum Texts {
         .timeTrial: "Contrarrelógio",
         .dailyTrail: "Trilho do Dia",
         .endlessRun: "Corrida sem Fim",
-        .showdownRush: "Desafio dos Confrontos",
         .collection: "Coleção",
         .records: "Recordes",
         .achievements: "Conquistas",
@@ -211,7 +210,6 @@ enum Texts {
         .endlessHint: "A tempestade vem atrás de ti, cada vez mais depressa. Até onde chegas?",
         .trainingHint: "Uma sala livre com um pouco de tudo.",
         .ghost: "Fantasma",
-        .noGhost: "Ainda sem fantasma",
         .split: "Parcial",
         .streakDays: "Dias seguidos: %d",
         .today: "Hoje",
@@ -246,6 +244,11 @@ enum Texts {
         .storyIntro1c: "O Pico acordou às escuras. A Faísca sabe o caminho.",
         .storyOutro1a: "O Bule Trovão ficou sem vapor e o farol voltou a acender-se.",
         .storyOutro1b: "O Dr. Pega fugiu para lá da serra, com o resto dos Lumes.",
+        .storyIntro2a: "O Bairro dos Azulejos anoiteceu sem um único candeeiro aceso.",
+        .storyIntro2b: "O Dr. Pega passou pelos telhados e deixou as Engenhocas a guardar as ruas.",
+        .storyIntro2c: "Nos carris, alguma coisa anda à solta.",
+        .storyOutro2a: "O Elétrico Louco parou e os candeeiros acenderam-se um a um.",
+        .storyOutro2b: "O Dr. Pega voltou a fugir. O Pico e a Faísca vão atrás dele.",
         .showGhost: "Mostrar fantasma",
         .timeTrialEmpty: "Conclui um nível na Aventura para o correres aqui.",
         .newAchievement: "Conquista: %@",
@@ -254,7 +257,6 @@ enum Texts {
         .runOver: "Fim da corrida",
         .dailyDone: "Trilho concluído",
         .streakNow: "Sequência",
-        .chooseLevel: "Escolhe um nível",
         .reqFree: "Disponível desde o início",
         .reqLumes: "Acende %d Lumes",
         .reqSparks: "Encontra %d centelhas",
@@ -326,10 +328,6 @@ enum Texts {
         .adventure: "Adventure",
         .world1: "Misty Ridge",
         .world2: "Tilework Quarter",
-        .world3: "Glass Saltpans",
-        .world4: "Cork Plains",
-        .world5: "Giant's Coast",
-        .world6: "The Great Lantern",
         .levelRidge1: "First Steps",
         .levelRidge2: "Hollow Logs",
         .levelRidge3: "The Thunder Kettle",
@@ -355,7 +353,6 @@ enum Texts {
         .chestnutsCount: "Chestnuts: %d",
         .flowLevel: "Flow x%d",
         .timeLabel: "Time %@",
-        .aurora: "Aurora",
         .levelComplete: "Level complete",
         .time: "Time",
         .chestnuts: "Chestnuts",
@@ -408,12 +405,10 @@ enum Texts {
         .erased: "Progress erased",
         .about: "About",
         .version: "Version",
-        .website: "Website",
         .github: "GitHub",
         .privacy: "Privacy policy",
         .privacyBody: "Porcupine does not collect, transmit or sell any data. It has no advertising, analytics or tracking. Settings and progress are stored only on this device. You can erase your progress in Settings, and everything goes when you delete the app. The links to the website and to GitHub open external services with their own policies.",
         .close: "Close",
-        .done: "Done",
         .on: "On",
         .off: "Off",
         .jump: "Jump",
@@ -423,7 +418,6 @@ enum Texts {
         .timeTrial: "Time Trial",
         .dailyTrail: "Trail of the Day",
         .endlessRun: "Endless Run",
-        .showdownRush: "Showdown Rush",
         .collection: "Collection",
         .records: "Records",
         .achievements: "Achievements",
@@ -432,7 +426,6 @@ enum Texts {
         .endlessHint: "The storm is behind you, faster and faster. How far can you go?",
         .trainingHint: "A free room with a little of everything.",
         .ghost: "Ghost",
-        .noGhost: "No ghost yet",
         .split: "Split",
         .streakDays: "Days in a row: %d",
         .today: "Today",
@@ -467,6 +460,11 @@ enum Texts {
         .storyIntro1c: "Pico woke in the dark. Faísca knows the way.",
         .storyOutro1a: "The Thunder Kettle ran out of steam and the lighthouse shone again.",
         .storyOutro1b: "Dr. Pega fled beyond the ridge with the rest of the Lumes.",
+        .storyIntro2a: "Night fell on the Tilework Quarter without a single lamp lit.",
+        .storyIntro2b: "Dr. Pega crossed the rooftops and left his Contraptions to guard the streets.",
+        .storyIntro2c: "Something is loose on the tram rails.",
+        .storyOutro2a: "The Runaway Tram stopped and the lamps came on one by one.",
+        .storyOutro2b: "Dr. Pega got away again. Pico and Faísca are right behind him.",
         .showGhost: "Show ghost",
         .timeTrialEmpty: "Finish a level in Adventure to race it here.",
         .newAchievement: "Achievement: %@",
@@ -475,7 +473,6 @@ enum Texts {
         .runOver: "Run over",
         .dailyDone: "Trail complete",
         .streakNow: "Streak",
-        .chooseLevel: "Choose a level",
         .reqFree: "Available from the start",
         .reqLumes: "Light %d Lumes",
         .reqSparks: "Find %d sparks",
