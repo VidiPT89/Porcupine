@@ -80,4 +80,41 @@ final class PorcupineUITests: XCTestCase {
         button("settings.close").tap()
         XCTAssertTrue(button("home.play").waitForExistence(timeout: 5))
     }
+
+    func testModesOpenATrailOfTheDayAndAnEndlessRun() {
+        app.launch()
+        XCTAssertTrue(button("home.modes").waitForExistence(timeout: 10))
+        button("home.modes").tap()
+        XCTAssertTrue(button("modes.daily").waitForExistence(timeout: 5))
+        button("modes.daily").tap()
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 8))
+        button("game.pause").tap()
+        button("pause.exit").tap()
+        XCTAssertTrue(button("home.modes").waitForExistence(timeout: 5), "the Trail of the Day leaves to the home screen")
+        button("home.modes").tap()
+        XCTAssertTrue(button("modes.endless").waitForExistence(timeout: 5))
+        button("modes.endless").tap()
+        // Standing still, the storm arrives and the run ends by itself.
+        XCTAssertTrue(button("result.retry").waitForExistence(timeout: 20))
+        button("result.exit").tap()
+        XCTAssertTrue(button("modes.training").waitForExistence(timeout: 5))
+        button("modes.back").tap()
+        XCTAssertTrue(button("home.play").waitForExistence(timeout: 5))
+    }
+
+    func testCollectionAndRecordsOpenAndClose() {
+        app.launch()
+        XCTAssertTrue(button("home.collection").waitForExistence(timeout: 10))
+        button("home.collection").tap()
+        XCTAssertTrue(button("collection.scarf.0").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("collection.scarf.1").isSelected, "a locked scarf is not in use")
+        button("collection.scarf.1").tap()
+        XCTAssertTrue(button("collection.scarf.0").isSelected, "tapping a locked scarf changes nothing")
+        button("collection.back").tap()
+        XCTAssertTrue(button("home.records").waitForExistence(timeout: 5))
+        button("home.records").tap()
+        XCTAssertTrue(app.staticTexts["Achievements"].waitForExistence(timeout: 5))
+        button("records.back").tap()
+        XCTAssertTrue(button("home.play").waitForExistence(timeout: 5))
+    }
 }
