@@ -4,7 +4,7 @@ import Foundation
 /// A few are variables so the debug tuning panel can change them while playing; release builds never write them.
 enum Tuning {
     /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
-    static let engineVersion = 4
+    static let engineVersion = 5
 
     // MARK: Time and scale
     static let stepRate = 120.0
@@ -67,6 +67,8 @@ enum Tuning {
     static let gripTime = 1.2
     static let gripReach = 7.0
     /// Gripping without the button: how close the wall must be, how fast Pico must be closing on it, and how long after leaving the ground.
+    /// Shortest time between two presses of jump that each wind the dash.
+    static let dashWindGap = 0.12
     static let autoGripReach = 5.0
     static let autoGripSpeed = 30.0
     static let autoGripDelay = 0.06
@@ -105,6 +107,8 @@ enum Tuning {
     static let chaserAccel = 3.2
     static let chaserMaxSpeed = 560.0
     static let chaserMaxLead = 900.0
+    /// Seconds before the storm sets off.
+    static let chaserHeadStart = 2.5
     /// The wave of a tide level keeps one steady pace, a little slower than a flat run.
     static let tideSpeed = 285.0
     static let tideLead = 760.0

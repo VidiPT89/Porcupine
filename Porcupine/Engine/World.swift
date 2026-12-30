@@ -25,6 +25,8 @@ struct PlayerState: Hashable {
     var controlLock = 0.0
     var crouching = false
     var charge = 0.0
+    /// Time before the next press of jump can wind the dash again.
+    var windWait = 0.0
     var gripTimer = 0.0
     var gripNormal = Vec2.zero
     /// Chain last gripped. It cannot be gripped again before landing or gripping another one.
@@ -234,7 +236,9 @@ struct GameWorld {
             return
         }
         guard options.chaser, !finished else { return }
-        chaserX += GameWorld.chaserSpeed(at: Double(tick) * Tuning.dt) * Tuning.dt
+        // The storm gathers for a moment first, so there is time to read the screen and set off.
+        let since = Double(tick) * Tuning.dt - Tuning.chaserHeadStart
+        if since > 0 { chaserX += GameWorld.chaserSpeed(at: since) * Tuning.dt }
         // It never falls hopelessly behind, so slowing down always matters.
         chaserX = max(chaserX, player.pos.x - Tuning.chaserMaxLead)
         if player.pos.x <= chaserX {

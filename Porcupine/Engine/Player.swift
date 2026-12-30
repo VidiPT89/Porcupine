@@ -105,14 +105,18 @@ extension GameWorld {
             } else if player.curl == .none && abs(gs) < Tuning.rollMinSpeed && n.y > 0.9 {
                 player.crouching = true
                 player.charge = 0
+                player.windWait = Tuning.dashWindGap
             }
         }
 
+        player.windWait = max(0, player.windWait - Tuning.dt)
         if player.jumpBuffer > 0 && player.crouching && input.down {
             // Curled up on the spot, each press of jump winds the dash one step tighter.
+            // Presses that come faster than a thumb can tap are swallowed, so the wind-up always takes a moment.
             player.jumpBuffer = 0
             let level = player.chargeLevel
-            if level < Tuning.dashChargeTimes.count {
+            if level < Tuning.dashChargeTimes.count && player.windWait <= 0 {
+                player.windWait = Tuning.dashWindGap
                 player.charge = Tuning.dashChargeTimes[level]
                 emit(.dashCharge(level: level + 1))
             }

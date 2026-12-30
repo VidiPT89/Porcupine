@@ -163,6 +163,7 @@ final class QuillTests: XCTestCase {
         w.run(InputFrame(down: true), seconds: 0.05)
         XCTAssertTrue(w.player.crouching)
         for expected in 1...3 {
+            w.run(InputFrame(down: true), seconds: Tuning.dashWindGap)
             w.step(InputFrame(down: true, jump: true))
             w.step(InputFrame(down: true))
             XCTAssertTrue(w.player.grounded, "a press of jump while curled must not jump")
@@ -171,6 +172,34 @@ final class QuillTests: XCTestCase {
         w.step(idle)
         XCTAssertEqual(abs(w.player.gs), Tuning.dashSpeeds[2], accuracy: 1)
         XCTAssertTrue(w.player.isCurled)
+    }
+
+    func testPressesFasterThanAThumbDoNotWindTheDashAtOnce() {
+        let level = Rooms.build { b in b.flat(4000) }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 500
+        w.settleOnGround()
+        w.run(InputFrame(down: true), seconds: 0.02)
+        for _ in 0..<4 {
+            w.step(InputFrame(down: true, jump: true))
+            w.step(InputFrame(down: true))
+        }
+        XCTAssertLessThan(w.player.chargeLevel, 2, "eight frames are not enough to wind the dash right up")
+        XCTAssertTrue(w.player.grounded)
+    }
+
+    func testTheStormWaitsBeforeItSetsOff() {
+        let level = Rooms.build { b in b.flat(9000) }
+        var w = GameWorld(level: level, options: RunOptions(chaser: true))
+        w.player.pos.x = 500
+        w.settleOnGround()
+        w.run(idle, seconds: Tuning.chaserHeadStart)
+        let waiting = w.chaserX
+        XCTAssertFalse(w.caught)
+        w.run(idle, seconds: 1)
+        XCTAssertGreaterThan(w.chaserX, waiting, "after the wait the storm moves")
+        w.run(idle, seconds: 6)
+        XCTAssertTrue(w.caught, "standing still is still the end of the run")
     }
 
     func testAFullRunOnLevelGroundGoesRoundTwoLoops() {
