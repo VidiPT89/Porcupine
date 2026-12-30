@@ -324,7 +324,7 @@ struct GameView: View {
         generation += 1
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-warp") {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { s.debugWarpToGoal() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { s.debugWarpToGoal(felled: ProcessInfo.processInfo.arguments.contains("-felled")) }
         }
         #endif
     }

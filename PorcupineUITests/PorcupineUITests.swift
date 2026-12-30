@@ -122,6 +122,18 @@ final class PorcupineUITests: XCTestCase {
         XCTAssertTrue(button("modes.rush").waitForExistence(timeout: 5), "the rush leaves to the modes screen")
     }
 
+    func testTheShowdownRushRunsThroughAllSixAndKeepsTheTotal() {
+        // Every showdown starts already won, so only the hand-over from one to the next is under test.
+        app.launchArguments = ["-uiTesting", "-allDone", "-route", "rush:0", "-warp", "-felled"]
+        app.launch()
+        XCTAssertTrue(button("result.exit").waitForExistence(timeout: 60), "the rush never reached its result card")
+        XCTAssertTrue(button("result.retry").exists)
+        button("result.exit").tap()
+        XCTAssertTrue(button("modes.rush").waitForExistence(timeout: 5))
+        let kept = NSPredicate(format: "label BEGINSWITH %@ AND NOT (label CONTAINS %@)", "Best time: ", "No time")
+        XCTAssertTrue(app.staticTexts.matching(kept).firstMatch.waitForExistence(timeout: 5), "the total of the rush was not kept")
+    }
+
     func testCollectionAndRecordsOpenAndClose() {
         app.launch()
         XCTAssertTrue(button("home.collection").waitForExistence(timeout: 10))

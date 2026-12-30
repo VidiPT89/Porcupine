@@ -68,7 +68,7 @@ final class AppModel {
             let temp = FileManager.default.temporaryDirectory.appendingPathComponent("porcupine-ui-\(UUID().uuidString)")
             store = SaveStore(directory: temp)
             ghosts = GhostStore(directory: temp)
-            var p = Preferences(language: .en)
+            var p = Preferences(language: arguments.contains("-pt") ? .pt : .en)
             p.musicVolume = 0
             p.effectsVolume = 0
             prefs = p

@@ -156,9 +156,14 @@ final class GameScene: SKScene {
 
     #if DEBUG
     /// Puts Pico just before the gate, to check the end of a level without playing through it.
-    func debugWarpToGoal() {
+    /// With `felled`, the showdown is already won and Pico only has to walk through the gate.
+    func debugWarpToGoal(felled: Bool = false) {
         world.player.pos = world.level.goal + Vec2(-90, 40)
-        if let b = world.boss { world.player.pos = b.home + Vec2(-440, 20) }
+        if let b = world.boss, !felled { world.player.pos = b.home + Vec2(-440, 20) }
+        if felled {
+            world.boss?.health = 0
+            world.boss?.defeated = true
+        }
         world.player.grounded = false
         world.player.vel = Vec2(300, 0)
         previous = world.player
