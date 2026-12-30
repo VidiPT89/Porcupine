@@ -84,9 +84,11 @@ struct LevelBuilder {
         data.start = start + Vec2(96, 0)
         self.material = material
         // A tall block behind the start keeps Pico from running off the left edge.
-        ground = PathTurtle(at: start + Vec2(-64, 400))
+        // It stands a little way back, so the opening view shows ground and not its face.
+        ground = PathTurtle(at: start + Vec2(-218, 400))
         ground.flat(64)
         ground.step(-400)
+        ground.flat(154)
     }
 
     var cursor: Vec2 { ground.cursor }
