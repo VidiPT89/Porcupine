@@ -87,8 +87,8 @@ enum MistyRidge {
 
         // A standing hollow trunk: grip and wall-jump up the inside to the third spark.
         let shaft = Vec2(b.x, b.y)
-        b.box(shaft + Vec2(0, 84), width: 40, height: 330, material: .wood)
-        b.box(shaft + Vec2(150, 84), width: 40, height: 216, material: .wood)
+        b.box(shaft + Vec2(0, 60), width: 40, height: 354, material: .wood)
+        b.box(shaft + Vec2(150, 60), width: 40, height: 240, material: .wood)
         b.island(at: shaft + Vec2(190, 300), thickness: 40, material: .wood) { $0.flat(300) }
         b.chestnuts(from: shaft + Vec2(95, 100), count: 5, step: Vec2(0, 44))
         b.chestnuts(from: shaft + Vec2(230, 326), count: 6)
@@ -201,8 +201,8 @@ enum MistyRidge {
 
         // A tall trunk to climb on the inside. The first spark waits at the top; the ground route passes below.
         let trunk = Vec2(b.x, b.y)
-        b.box(trunk + Vec2(0, 84), width: 40, height: 420, material: .wood)
-        b.box(trunk + Vec2(150, 84), width: 40, height: 316, material: .wood)
+        b.box(trunk + Vec2(0, 60), width: 40, height: 444, material: .wood)
+        b.box(trunk + Vec2(150, 60), width: 40, height: 340, material: .wood)
         b.island(at: trunk + Vec2(190, 400), thickness: 40, material: .wood) { $0.flat(240) }
         b.chestnuts(from: trunk + Vec2(95, 100), count: 7, step: Vec2(0, 44))
         b.spark(trunk + Vec2(380, 440))
@@ -313,8 +313,8 @@ enum MistyRidge {
         b.loop(radius: 96)
         b.flat(360)
         let trunk = Vec2(b.x, b.y)
-        b.box(trunk + Vec2(0, 84), width: 40, height: 330, material: .wood)
-        b.box(trunk + Vec2(150, 84), width: 40, height: 216, material: .wood)
+        b.box(trunk + Vec2(0, 60), width: 40, height: 354, material: .wood)
+        b.box(trunk + Vec2(150, 60), width: 40, height: 240, material: .wood)
         b.island(at: trunk + Vec2(190, 300), thickness: 40, material: .wood) { $0.flat(220) }
         b.chestnuts(from: trunk + Vec2(95, 100), count: 5, step: Vec2(0, 44))
         b.spark(trunk + Vec2(360, 340))

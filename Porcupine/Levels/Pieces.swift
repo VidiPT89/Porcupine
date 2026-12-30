@@ -19,8 +19,8 @@ enum Pieces {
     static func climb(_ b: inout LevelBuilder, tall: Bool, material: Material = .wood) {
         let t = Vec2(b.x, b.y)
         let roof = tall ? 400.0 : 300.0
-        b.box(t + Vec2(0, 84), width: 40, height: roof + 30, material: material)
-        b.box(t + Vec2(150, 84), width: 40, height: roof - 84, material: material)
+        b.box(t + Vec2(0, 60), width: 40, height: roof + 54, material: material)
+        b.box(t + Vec2(150, 60), width: 40, height: roof - 60, material: material)
         b.island(at: t + Vec2(190, roof), thickness: 40, material: material) { $0.flat(tall ? 240 : 220) }
         b.chestnuts(from: t + Vec2(95, 100), count: tall ? 7 : 5, step: Vec2(0, 44))
         if tall {
