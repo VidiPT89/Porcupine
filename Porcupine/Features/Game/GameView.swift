@@ -19,6 +19,8 @@ final class GameSession: GameSceneDelegate {
     var outcome: RunOutcome?
     /// Set as soon as a run ends, so that it is recorded once only.
     var ending = false
+    /// A showdown of the Showdown Rush has been won and the next one is about to open.
+    var advancing = false
     /// The run was left or restarted; anything still pending for it is dropped.
     var abandoned = false
     /// Sticky: once a help was on at any point of the run, it stays out of the records.
@@ -363,8 +365,7 @@ struct GameView: View {
                 app.startRush()
                 return
             }
-            app.rushTime = 0
-            app.rushAssisted = false
+            app.resetRush()
         }
         session = GameSession()
         AudioEngine.shared.setDucked(false)
@@ -374,8 +375,22 @@ struct GameView: View {
         start()
     }
 
+    /// Opens the next showdown of the rush, but never while the app is out of sight.
+    private func advance(from current: GameSession, to stage: Int, after delay: Double) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            guard !current.abandoned else { return }
+            guard UIApplication.shared.applicationState == .active else {
+                advance(from: current, to: stage, after: 0.4)
+                return
+            }
+            current.abandoned = true
+            app.go(.game(.rush(stage)))
+        }
+    }
+
     private func pause() {
-        guard session.result == nil, !session.paused else { return }
+        // Between two showdowns of the rush there is nothing to pause, and a menu would be left behind.
+        guard session.result == nil, !session.paused, !session.advancing else { return }
         session.paused = true
         scene?.running = false
         AudioEngine.shared.setDucked(true)
@@ -414,16 +429,14 @@ struct GameView: View {
             newBest = app.recordRushStage(result, last: last)
             guard last else {
                 // Straight on to the next showdown, with no card in between.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                    guard !current.abandoned else { return }
-                    current.abandoned = true
-                    app.go(.game(.rush(stage + 1)))
-                }
+                current.advancing = true
+                advance(from: current, to: stage + 1, after: 1.4)
                 return
             }
             // The card of the last showdown shows the whole challenge.
             result.time = app.rushTime
             result.assisted = app.rushAssisted
+            result.chestnuts = app.rushChestnuts
         }
         let distance = scene.world.distance
         // Let Pico cross the gate and the fanfare play before the numbers come up.

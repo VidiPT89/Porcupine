@@ -236,16 +236,23 @@ final class AppModel {
     /// Time and assists added up over the showdowns already won in the rush being played.
     @ObservationIgnored var rushTime = 0.0
     @ObservationIgnored var rushAssisted = false
+    @ObservationIgnored var rushChestnuts = 0
 
-    func startRush() {
+    func resetRush() {
         rushTime = 0
         rushAssisted = false
+        rushChestnuts = 0
+    }
+
+    func startRush() {
+        resetRush()
         go(.game(.rush(0)))
     }
 
     /// Adds a showdown won to the rush. Returns true when it was the last one and beat the best total.
     func recordRushStage(_ result: RunResult, last: Bool) -> Bool {
         rushTime += result.time
+        rushChestnuts += result.chestnuts
         rushAssisted = rushAssisted || result.assisted
         save.stats.chestnuts += result.chestnuts
         save.stats.playTime += result.time

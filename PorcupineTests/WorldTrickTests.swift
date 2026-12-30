@@ -33,6 +33,16 @@ final class WorldTrickTests: XCTestCase {
         XCTAssertLessThan(w.chaserX, w.player.pos.x - 300, "the wave gives room again after a catch")
     }
 
+    func testBeingSentBackByAnythingElseAlsoMovesTheWaveBack() {
+        var w = GameWorld(level: shore(tide: true))
+        XCTAssertTrue(w.run(right, until: { $0.player.pos.x > 3500 }))
+        let before = w.hits
+        w.respawn()
+        w.step(idle)
+        XCTAssertEqual(w.hits, before, "the wave must not catch Pico the moment he is sent back")
+        XCTAssertLessThan(w.chaserX, w.player.pos.x - 300)
+    }
+
     func testRunningFlatOutStaysAheadOfTheWave() {
         var w = GameWorld(level: shore(tide: true))
         _ = w.run(right, seconds: 12)
@@ -106,5 +116,13 @@ final class WorldTrickTests: XCTestCase {
         XCTAssertEqual(zones, [.updraft, .bouncy, .shallows])
         XCTAssertEqual(powers, [.magnet, .shell, .wind, .ember])
         XCTAssertTrue(tide)
+    }
+
+    func testASaveFromBeforeTheNewWorldsKeepsItsAchievements() {
+        var save = SaveGame()
+        save.achievements = ["sparks-9", "chestnuts-2500", "gone-for-good"]
+        save.normaliseCosmetics()
+        XCTAssertEqual(Set(save.achievements), ["sparks-27", "chestnuts-2500"])
+        XCTAssertLessThanOrEqual(save.achievements.count, Achievements.all.count)
     }
 }

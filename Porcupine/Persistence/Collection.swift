@@ -121,7 +121,7 @@ enum Achievements {
         Achievement(id: "three-lumes", name: .ach5, requirement: .threeLumesInALevel),
         Achievement(id: "lumes-9", name: .ach6, requirement: .lumes(9)),
         Achievement(id: "chestnuts-500", name: .ach7, requirement: .chestnuts(500)),
-        Achievement(id: "adventure", name: .ach8, requirement: .level("lantern-3")),
+        Achievement(id: "chestnuts-2500", name: .ach8, requirement: .chestnuts(2500)),
         Achievement(id: "aurora", name: .ach9, requirement: .flow(4)),
         Achievement(id: "clean-run", name: .ach10, requirement: .cleanRun),
         Achievement(id: "contraptions-25", name: .ach11, requirement: .contraptions(25)),
@@ -151,6 +151,10 @@ extension SaveGame {
 
     /// Selections that are no longer open (after erasing progress, say) go back to the first item.
     mutating func normaliseCosmetics() {
+        // Achievements renamed since a save was written keep their place; unknown ones are dropped.
+        if achievements.contains("sparks-9"), !achievements.contains("sparks-27") { achievements.append("sparks-27") }
+        let known = Set(Achievements.all.map(\.id))
+        achievements = achievements.filter { known.contains($0) }
         if scarf < 0 || scarf >= Collection.scarves.count || !Collection.scarves[scarf].requirement.isMet(self) { scarf = 0 }
         if trail < 0 || trail >= Collection.trails.count || !Collection.trails[trail].requirement.isMet(self) { trail = 0 }
         if quillStyle < 0 || quillStyle >= Collection.quills.count || !Collection.quills[quillStyle].requirement.isMet(self) { quillStyle = 0 }

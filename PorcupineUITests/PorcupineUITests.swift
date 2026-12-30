@@ -102,6 +102,26 @@ final class PorcupineUITests: XCTestCase {
         XCTAssertTrue(button("home.play").waitForExistence(timeout: 5))
     }
 
+    func testTheShowdownRushOpensOnlyAfterTheAdventure() {
+        app.launch()
+        XCTAssertTrue(button("home.modes").waitForExistence(timeout: 10))
+        button("home.modes").tap()
+        XCTAssertTrue(button("modes.training").waitForExistence(timeout: 5))
+        XCTAssertFalse(button("modes.rush").exists, "the rush is closed until the Adventure is finished")
+        app.terminate()
+
+        app.launchArguments = ["-uiTesting", "-allDone"]
+        app.launch()
+        XCTAssertTrue(button("home.modes").waitForExistence(timeout: 10))
+        button("home.modes").tap()
+        XCTAssertTrue(button("modes.rush").waitForExistence(timeout: 5))
+        button("modes.rush").tap()
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 8))
+        button("game.pause").tap()
+        button("pause.exit").tap()
+        XCTAssertTrue(button("modes.rush").waitForExistence(timeout: 5), "the rush leaves to the modes screen")
+    }
+
     func testCollectionAndRecordsOpenAndClose() {
         app.launch()
         XCTAssertTrue(button("home.collection").waitForExistence(timeout: 10))

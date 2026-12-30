@@ -254,14 +254,11 @@ struct GameWorld {
             return
         }
         chaserX = max(chaserX + Tuning.tideSpeed * Tuning.dt, player.pos.x - Tuning.tideLead)
-        // It stops short of a showdown, which is trouble enough.
-        if let b = boss, !b.defeated { chaserX = min(chaserX, b.home.x - b.spec.arenaWidth - 200) }
         if player.pos.x <= chaserX {
             hits += 1
             dropFlow()
             emit(.hurt)
             respawn()
-            chaserX = player.pos.x - Tuning.tideLead
         }
     }
 
@@ -348,6 +345,8 @@ struct GameWorld {
         let bank = player.chestnutBank
         let heldJump = player.prevJump, heldQuill = player.prevQuill
         player = PlayerState(pos: respawnPoint + Vec2(0, Tuning.bodyRadius))
+        // Whatever sent Pico back, the wave gives him room again.
+        if level.tide && !options.chaser { chaserX = player.pos.x - Tuning.tideLead }
         player.prevJump = heldJump
         player.prevQuill = heldQuill
         player.quills = quills
