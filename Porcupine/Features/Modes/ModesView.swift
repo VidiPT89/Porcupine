@@ -13,7 +13,7 @@ struct ModesView: View {
         @Bindable var app = app
         let brand = Brand(dark: scheme == .dark)
         ZStack {
-            brand.background.ignoresSafeArea()
+            MenuBackdrop()
             VStack(spacing: 10) {
                 ScreenHeader(title: app.t(.modes), identifier: "modes.back") { EmptyView() }
                 HStack(alignment: .top, spacing: 12) {
@@ -114,10 +114,9 @@ struct ModesView: View {
                 .foregroundStyle(brand.onPrimary)
                 .padding(.horizontal, 16)
                 .frame(minHeight: 44)
-                .background(brand.primary, in: Capsule())
                 .contentShape(Capsule())
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(RaisedStyle(shape: Capsule(), face: brand.primaryFace, edge: brand.primaryEdge, border: brand.accent.opacity(0.8), depth: 4))
         .accessibilityIdentifier(identifier)
     }
 

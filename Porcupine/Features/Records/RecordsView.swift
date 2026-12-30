@@ -9,14 +9,14 @@ struct RecordsView: View {
         let brand = Brand(dark: scheme == .dark)
         let save = app.save
         ZStack {
-            brand.background.ignoresSafeArea()
+            MenuBackdrop()
             VStack(spacing: 10) {
                 ScreenHeader(title: app.t(.records), identifier: "records.back") {
                     Text(verbatim: "\(save.achievements.count) / \(Achievements.all.count)")
                         .font(.system(.headline, design: .rounded).monospacedDigit())
                         .foregroundStyle(brand.text)
                         .padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(brand.surface, in: Capsule())
+                        .glass(radius: 22, lift: 8)
                         .accessibilityLabel(Text(verbatim: "\(app.t(.achievements)): \(save.achievements.count) / \(Achievements.all.count)"))
                 }
                 HStack(alignment: .top, spacing: 12) {

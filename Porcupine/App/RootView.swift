@@ -11,15 +11,15 @@ struct RootView: View {
             case .splash:
                 SplashView().transition(.opacity)
             case .home:
-                HomeView().transition(.opacity)
+                HomeView().transition(.screen)
             case .map:
-                MapView().transition(.opacity)
+                MapView().transition(.screen)
             case .modes:
-                ModesView().transition(.opacity)
+                ModesView().transition(.screen)
             case .collection:
-                CollectionView().transition(.opacity)
+                CollectionView().transition(.screen)
             case .records:
-                RecordsView().transition(.opacity)
+                RecordsView().transition(.screen)
             case .story(let id):
                 StoryView(id: id).id(id).transition(.opacity)
             case .game(let mode):
@@ -58,5 +58,12 @@ struct RootView: View {
                 break
             }
         }
+    }
+}
+
+extension AnyTransition {
+    /// Menus arrive by settling into place and leave by fading back.
+    static var screen: AnyTransition {
+        .asymmetric(insertion: .opacity.combined(with: .scale(scale: 1.04)), removal: .opacity.combined(with: .scale(scale: 0.97)))
     }
 }

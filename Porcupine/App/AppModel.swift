@@ -42,6 +42,8 @@ final class AppModel {
     var showSettings = false
     /// The level highlighted on the map.
     var selectedLevel: String?
+    /// The world of the level chosen on the map, which the menus paint behind them.
+    var menuWorld: Int { LevelCatalog.levels.first { $0.id == selectedLevel }?.world ?? 1 }
     /// The last attempt to write the progress to disk failed.
     var saveFailed = false
     /// A run waiting to be picked up again from the home screen.

@@ -12,7 +12,7 @@ struct MapView: View {
     var body: some View {
         let brand = Brand(dark: scheme == .dark)
         ZStack {
-            brand.background.ignoresSafeArea()
+            MenuBackdrop()
             VStack(spacing: 10) {
                 HStack(spacing: 12) {
                     IconButton(icon: "chevron.left", label: app.t(.back), identifier: "map.back", back: true) { app.go(.home) }
@@ -28,18 +28,25 @@ struct MapView: View {
                             .foregroundStyle(brand.text)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 8)
-                    .background(brand.surface, in: Capsule())
+                    .glass(radius: 22, lift: 8)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: "\(app.t(.lumes)): \(app.save.totalLumes)"))
                 }
                 HStack(alignment: .top, spacing: 16) {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 14) {
-                            ForEach(worlds, id: \.self) { world in
-                                WorldCard(world: world)
+                    ScrollViewReader { proxy in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 14) {
+                                ForEach(worlds, id: \.self) { world in
+                                    WorldCard(world: world).id(world)
+                                }
                             }
+                            // Room for the shadows of the cards, which the scroll view would cut.
+                            .padding(.top, 6).padding(.bottom, 28).padding(.leading, 18).padding(.trailing, 40)
                         }
-                        .padding(.vertical, 4)
+                        // Cards fade out as they slide under the level card instead of being sliced.
+                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.035), .init(color: .black, location: 0.9),
+                                                     .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing))
+                        .onAppear { proxy.scrollTo(app.menuWorld, anchor: .leading) }
                     }
                     if let id = app.selectedLevel, let level = LevelCatalog.level(id) {
                         LevelCard(level: level)
@@ -80,8 +87,7 @@ private struct WorldCard: View {
         }
         .padding(14)
         .frame(width: 300, alignment: .leading)
-        .background(brand.surface, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(brand.outline, lineWidth: 1.5))
+        .glass(radius: 24, lift: 12)
     }
 }
 

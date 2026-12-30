@@ -146,6 +146,7 @@ struct GameView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var titleToken = 0
     @Environment(\.scenePhase) private var scenePhase
     @State private var session = GameSession()
     @State private var input = InputController()
@@ -184,6 +185,7 @@ struct GameView: View {
                     .zIndex(1)
             }
             HUDView(session: session, brand: brand, showTimer: app.prefs.showTimer) { pause() }
+            titleBanner(brand).zIndex(2)
                 .zIndex(2)
                 .opacity(session.result == nil ? 1 : 0)
                 .accessibilityHidden(session.result != nil)
@@ -194,7 +196,9 @@ struct GameView: View {
                         .font(.system(.headline, design: .rounded).monospacedDigit())
                         .foregroundStyle(brand.text)
                         .padding(.horizontal, 14).padding(.vertical, 7)
-                        .background(brand.surface.opacity(0.78), in: Capsule())
+                        .background(brand.surface.opacity(0.6), in: Capsule())
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
                         // In the Showdown Rush the health bar of the showdown sits where the note would go.
                         .padding(.top, isRush ? 112 : 60)
                     Spacer()
@@ -270,6 +274,28 @@ struct GameView: View {
         return false
     }
 
+    @ViewBuilder
+    private func titleBanner(_ brand: Brand) -> some View {
+        if session.result == nil, !session.paused, let title = titleCard {
+            LevelTitleCard(kicker: title.kicker, title: title.title, brand: brand).id(titleToken)
+        }
+    }
+
+    /// What the banner at the start of a run says: where Pico is and what the place is called.
+    private var titleCard: (kicker: String, title: String)? {
+        guard titleToken > 0 else { return nil }
+        switch mode {
+        case .adventure(let id), .timeTrial(let id):
+            let world = LevelCatalog.levels.first { $0.id == id }?.world ?? 1
+            return (Texts.worldName(world, app.language), Texts.levelName(id, app.language))
+        case .daily: return (app.t(.modes), app.t(.dailyTrail))
+        case .endless: return (app.t(.modes), app.t(.endlessRun))
+        case .training: return (app.t(.modes), app.t(.training))
+        case .rush(let stage):
+            return (app.t(.showdownRush), Texts.bossName(BossSpec.kinds[min(stage, BossSpec.kinds.count - 1)], app.language))
+        }
+    }
+
     private var runNote: String? {
         if isEndless { return app.t(.metres, session.metres) }
         if case .rush(let stage) = mode { return app.t(.rushStage, stage + 1, BossSpec.kinds.count) }
@@ -322,6 +348,7 @@ struct GameView: View {
         scene = s
         wire()
         generation += 1
+        titleToken += 1
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-warp") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { s.debugWarpToGoal(felled: ProcessInfo.processInfo.arguments.contains("-felled")) }
@@ -509,6 +536,65 @@ struct GameView: View {
 }
 
 /// Quills, chestnuts, time, Flow and pause, kept small and clear of the notch and the Dynamic Island.
+/// The banner that sweeps across the screen as a run begins, then gets out of the way.
+struct LevelTitleCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let kicker: String
+    let title: String
+    let brand: Brand
+    /// 0 before it arrives, 1 while it is read, 2 once it has left.
+    @State private var stage = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            let away = reduceMotion ? 0 : geo.size.width
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: kicker.uppercased())
+                    .font(.system(.footnote, design: .rounded).weight(.heavy))
+                    .tracking(2.5)
+                    .foregroundStyle(brand.onPrimary.opacity(0.85))
+                Text(verbatim: title)
+                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .foregroundStyle(brand.onPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+            }
+            .padding(.leading, 40).padding(.trailing, 56).padding(.vertical, 12)
+            .background {
+                // A ribbon with a slanted end, and a thin second one trailing behind it.
+                Ribbon().fill(brand.accent).offset(x: 14, y: 6)
+                Ribbon().fill(LinearGradient(colors: [Color(hex: brand.dark ? 0xF5923A : 0xE2742A), brand.primary], startPoint: .top, endPoint: .bottom))
+            }
+            .shadow(color: .black.opacity(0.3), radius: 10, y: 5)
+            .frame(maxWidth: geo.size.width * 0.72, alignment: .leading)
+            .offset(x: stage == 0 ? -away : (stage == 2 ? away : 0))
+            .opacity(stage == 1 ? 1 : 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .offset(y: -geo.size.height * 0.12)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.spring(response: 0.5, dampingFraction: 0.78)) { stage = 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.1) {
+                withAnimation(.easeIn(duration: 0.35)) { stage = 2 }
+            }
+        }
+    }
+
+    private struct Ribbon: Shape {
+        func path(in rect: CGRect) -> Path {
+            var p = Path()
+            p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            p.addLine(to: CGPoint(x: rect.maxX - rect.height * 0.45, y: rect.maxY))
+            p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            p.closeSubpath()
+            return p
+        }
+    }
+}
+
 struct HUDView: View {
     @Environment(AppModel.self) private var app
     let session: GameSession
@@ -545,7 +631,9 @@ struct HUDView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(brand.surface.opacity(0.78), in: Capsule())
+                .background(brand.surface.opacity(0.6), in: Capsule())
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
                 .allowsHitTesting(false)
 
                 Spacer()
@@ -556,7 +644,9 @@ struct HUDView: View {
                         .foregroundStyle(brand.text)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(brand.surface.opacity(0.78), in: Capsule())
+                        .background(brand.surface.opacity(0.6), in: Capsule())
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
                         .allowsHitTesting(false)
                         .accessibilityLabel(Text(verbatim: app.t(.timeLabel, timeText)))
                 }

@@ -17,7 +17,7 @@ struct SettingsView: View {
         @Bindable var app = app
         let brand = Brand(dark: scheme == .dark)
         ZStack {
-            brand.background.ignoresSafeArea()
+            MenuBackdrop()
             VStack(spacing: 0) {
                 HStack {
                     Text(verbatim: app.t(.settings))
@@ -145,7 +145,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showPrivacy) {
             ZStack {
-                brand.background.ignoresSafeArea()
+                MenuBackdrop()
                 VStack(alignment: .leading, spacing: 14) {
                     HStack {
                         Text(verbatim: app.t(.privacy))
@@ -184,8 +184,7 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(brand.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(brand.outline, lineWidth: 1))
+        .glass(radius: 20, lift: 8)
     }
 
     private func slider(_ title: String, _ value: Binding<Double>, _ range: ClosedRange<Double>, _ brand: Brand) -> some View {

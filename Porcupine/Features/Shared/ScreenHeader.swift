@@ -13,8 +13,9 @@ struct ScreenHeader<Trailing: View>: View {
         HStack(spacing: 12) {
             IconButton(icon: "chevron.left", label: app.t(.back), identifier: identifier, back: true) { app.go(.home) }
             Text(verbatim: title)
-                .font(.system(.title, design: .rounded).weight(.heavy))
+                .font(.system(.largeTitle, design: .rounded).weight(.heavy))
                 .foregroundStyle(brand.text)
+                .shadow(color: brand.background.opacity(0.8), radius: 6)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
@@ -47,7 +48,6 @@ struct Card<Content: View>: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(brand.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(brand.outline, lineWidth: 1.5))
+        .glass(radius: 20, lift: 10)
     }
 }

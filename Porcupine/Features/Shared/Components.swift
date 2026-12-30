@@ -10,6 +10,44 @@ struct PressStyle: ButtonStyle {
     }
 }
 
+/// A button with thickness: the face rests on a darker edge and is pushed down onto it by the finger.
+struct RaisedStyle<S: InsettableShape>: ButtonStyle {
+    let shape: S
+    let face: AnyShapeStyle
+    let edge: Color
+    let border: Color
+    var depth: CGFloat = 5
+
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed ? depth - 1 : 0
+        configuration.label
+            .offset(y: down)
+            .background {
+                ZStack {
+                    shape.fill(edge).offset(y: depth)
+                    shape.fill(face)
+                        // A band of light along the top edge makes the face read as rounded.
+                        .overlay(shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .center)))
+                        .overlay(shape.strokeBorder(border, lineWidth: 1.5))
+                        .offset(y: down)
+                }
+            }
+            .padding(.bottom, depth)
+            .shadow(color: .black.opacity(configuration.isPressed ? 0.1 : 0.22), radius: configuration.isPressed ? 3 : 9, y: configuration.isPressed ? 2 : 6)
+            .animation(.spring(response: 0.2, dampingFraction: 0.62), value: configuration.isPressed)
+    }
+}
+
+extension Brand {
+    /// The warm gradient of the main action.
+    var primaryFace: AnyShapeStyle {
+        AnyShapeStyle(LinearGradient(colors: [Color(hex: dark ? 0xF5923A : 0xE2742A), primary], startPoint: .top, endPoint: .bottom))
+    }
+    var primaryEdge: Color { Color(hex: dark ? 0x8F3F12 : 0x7F3209) }
+    var surfaceFace: AnyShapeStyle { AnyShapeStyle(surface.opacity(0.95)) }
+    var surfaceEdge: Color { Color(hex: dark ? 0x060403 : 0xC9B79F) }
+}
+
 struct BigButton: View {
     enum Kind { case primary, secondary }
 
@@ -23,6 +61,7 @@ struct BigButton: View {
 
     var body: some View {
         let brand = Brand(dark: scheme == .dark)
+        let primary = kind == .primary
         Button {
             app.click()
             action()
@@ -30,20 +69,56 @@ struct BigButton: View {
             HStack(spacing: 10) {
                 if let icon { Image(systemName: icon).font(.system(.title3, design: .rounded).weight(.bold)) }
                 Text(verbatim: title)
-                    .font(.system(kind == .primary ? .title2 : .title3, design: .rounded).weight(.bold))
+                    .font(.system(primary ? .title2 : .title3, design: .rounded).weight(.heavy))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
             }
-            .foregroundStyle(kind == .primary ? brand.onPrimary : brand.text)
+            .foregroundStyle(primary ? brand.onPrimary : brand.text)
             .padding(.horizontal, 22)
-            .padding(.vertical, kind == .primary ? 16 : 12)
+            .padding(.vertical, primary ? 16 : 12)
             .frame(maxWidth: .infinity)
-            .background(kind == .primary ? brand.primary : brand.surface.opacity(0.92), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(kind == .primary ? brand.accent.opacity(0.7) : brand.outline, lineWidth: 1.5))
-            .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(RaisedStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous),
+                                 face: primary ? brand.primaryFace : brand.surfaceFace,
+                                 edge: primary ? brand.primaryEdge : brand.surfaceEdge,
+                                 border: primary ? brand.accent.opacity(0.8) : brand.outline))
         .accessibilityIdentifier(identifier ?? title)
+    }
+}
+
+/// A square button with a symbol over a short label, for the rows of destinations on the home screen.
+struct TileButton: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
+    let title: String
+    let icon: String
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        let brand = Brand(dark: scheme == .dark)
+        Button {
+            app.click()
+            action()
+        } label: {
+            VStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundStyle(brand.primary)
+                Text(verbatim: title)
+                    .font(.system(.caption, design: .rounded).weight(.bold))
+                    .foregroundStyle(brand.text)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 68)
+        }
+        .buttonStyle(RaisedStyle(shape: RoundedRectangle(cornerRadius: 16, style: .continuous),
+                                 face: brand.surfaceFace, edge: brand.surfaceEdge, border: brand.outline, depth: 4))
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityIdentifier(identifier)
     }
 }
 
@@ -64,29 +139,45 @@ struct IconButton: View {
             action()
         } label: {
             Image(systemName: icon)
-                .font(.system(size: 19, weight: .bold, design: .rounded))
+                .font(.system(size: 19, weight: .heavy, design: .rounded))
                 .foregroundStyle(brand.text)
                 .frame(width: 48, height: 48)
-                .background(brand.surface.opacity(0.9), in: Circle())
-                .overlay(Circle().strokeBorder(brand.outline, lineWidth: 1.5))
         }
-        .buttonStyle(PressStyle())
+        .buttonStyle(RaisedStyle(shape: Circle(), face: brand.surfaceFace, edge: brand.surfaceEdge, border: brand.outline, depth: 4))
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityIdentifier(identifier ?? label)
     }
 }
 
-struct Panel<Content: View>: View {
+/// Frosted glass with a lit rim: what cards and panels are made of, so the landscape shows through.
+struct Glass: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    var radius: CGFloat = 22
+    var lift: CGFloat = 14
+
+    func body(content: Content) -> some View {
+        let brand = Brand(dark: scheme == .dark)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        content
+            .background(brand.surface.opacity(scheme == .dark ? 0.72 : 0.8), in: shape)
+            .background(.ultraThinMaterial, in: shape)
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.22 : 0.9), brand.outline],
+                                                       startPoint: .top, endPoint: .bottom), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.2), radius: lift, y: lift * 0.45)
+    }
+}
+
+extension View {
+    func glass(radius: CGFloat = 22, lift: CGFloat = 14) -> some View { modifier(Glass(radius: radius, lift: lift)) }
+}
+
+struct Panel<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let brand = Brand(dark: scheme == .dark)
         content
             .padding(18)
-            .background(brand.surface.opacity(0.96), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(brand.outline, lineWidth: 1.5))
-            .shadow(color: .black.opacity(0.25), radius: 18, y: 8)
+            .glass(radius: 24, lift: 18)
     }
 }
 

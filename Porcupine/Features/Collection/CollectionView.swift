@@ -41,7 +41,7 @@ struct CollectionView: View {
         let brand = Brand(dark: scheme == .dark)
         let trail = Collection.trails[min(max(0, app.save.trail), Collection.trails.count - 1)]
         ZStack {
-            brand.background.ignoresSafeArea()
+            MenuBackdrop()
             VStack(spacing: 10) {
                 ScreenHeader(title: app.t(.collection), identifier: "collection.back") { EmptyView() }
                 HStack(alignment: .top, spacing: 14) {
@@ -58,7 +58,7 @@ struct CollectionView: View {
                             .foregroundStyle(brand.secondaryText)
                     }
                     .padding(10)
-                    .background(brand.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .glass(radius: 20, lift: 12)
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 14) {
                             section(app.t(.scarves), Collection.scarves, .scarf, app.save.scarf, brand)
