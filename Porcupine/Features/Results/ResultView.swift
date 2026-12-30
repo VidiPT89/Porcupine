@@ -120,10 +120,15 @@ struct ResultView: View {
                                  app.t(.lumeTime, Scoring.timeText(Scoring.lumeTime(level))), brand)
                         }
                         Spacer(minLength: 4)
-                        BigButton(title: app.t(.retry), icon: "arrow.counterclockwise", kind: .primary, identifier: "result.retry") { retry() }
+                        // The way on is the big button; where there is none, trying again is.
+                        if hasNext {
+                            BigButton(title: app.t(.next), icon: "forward.fill", kind: .primary, identifier: "result.next") { next() }
+                        } else {
+                            BigButton(title: app.t(.retry), icon: "arrow.counterclockwise", kind: .primary, identifier: "result.retry") { retry() }
+                        }
                         HStack(spacing: 10) {
                             if hasNext {
-                                BigButton(title: app.t(.next), icon: "forward.fill", identifier: "result.next") { next() }
+                                BigButton(title: app.t(.retry), icon: "arrow.counterclockwise", identifier: "result.retry") { retry() }
                             }
                             BigButton(title: app.t(isAdventure ? .map : .exitToHome), icon: isAdventure ? "map.fill" : "xmark",
                                       identifier: "result.exit") { exit() }
@@ -134,8 +139,19 @@ struct ResultView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
+            if celebrates && !reduceMotion {
+                Celebration(colours: [brand.accent, brand.primary, Color(hex: 0xFFE9B0), .white])
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
         .task { await animate() }
+    }
+
+    /// A finished level, a medal or a record deserves sparks; being caught by the storm does not.
+    private var celebrates: Bool {
+        if case .endless = mode { return newBest }
+        return true
     }
 
     /// Runs as a task so the chimes stop if the card is left before they have all played.
@@ -188,6 +204,47 @@ struct ResultView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(text): \(app.t(done ? .on : .off))"))
+    }
+}
+
+/// A burst of sparks from the top of the card, which fall and fade in under two seconds.
+private struct Celebration: View {
+    let colours: [Color]
+    @State private var start = Date()
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            Canvas { ctx, size in
+                let t = timeline.date.timeIntervalSince(start)
+                guard t < 2.2 else { return }
+                let origin = CGPoint(x: size.width / 2, y: size.height * 0.16)
+                for i in 0..<70 {
+                    let seed = Double(i) * 12.9898
+                    let angle = (sin(seed) * 0.5 + 0.5) * Double.pi * 2
+                    let speed = 150 + (sin(seed * 2.7) * 0.5 + 0.5) * 330
+                    let life = 1.2 + (sin(seed * 5.1) * 0.5 + 0.5) * 0.9
+                    guard t < life else { continue }
+                    let x = origin.x + cos(angle) * speed * t
+                    let y = origin.y + sin(angle) * speed * t * 0.7 + 260 * t * t
+                    let r = 2.5 + CGFloat(i % 4)
+                    let fade = 1 - t / life
+                    ctx.opacity = fade
+                    if i % 3 == 0 {
+                        // Every third spark is a four-pointed glint.
+                        var star = Path()
+                        star.move(to: CGPoint(x: x, y: y - r * 2))
+                        star.addQuadCurve(to: CGPoint(x: x + r * 2, y: y), control: CGPoint(x: x, y: y))
+                        star.addQuadCurve(to: CGPoint(x: x, y: y + r * 2), control: CGPoint(x: x, y: y))
+                        star.addQuadCurve(to: CGPoint(x: x - r * 2, y: y), control: CGPoint(x: x, y: y))
+                        star.addQuadCurve(to: CGPoint(x: x, y: y - r * 2), control: CGPoint(x: x, y: y))
+                        ctx.fill(star, with: .color(colours[i % colours.count]))
+                    } else {
+                        ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(colours[i % colours.count]))
+                    }
+                }
+            }
+        }
+        .ignoresSafeArea()
     }
 }
 

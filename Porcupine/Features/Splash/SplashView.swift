@@ -67,7 +67,7 @@ struct SplashView: View {
     var body: some View {
         let brand = Brand(dark: scheme == .dark)
         ZStack {
-            brand.background.ignoresSafeArea()
+            MenuBackdrop(world: 1)
             // A tap anywhere but on the links skips to the home screen.
             Color.clear.contentShape(Rectangle()).ignoresSafeArea()
                 .onTapGesture { finish() }
