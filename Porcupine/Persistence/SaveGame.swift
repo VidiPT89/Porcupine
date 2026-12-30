@@ -30,6 +30,8 @@ struct PlayStats: Codable, Hashable {
     var playTime = 0.0
     var bestFlow = 1
     var endlessBest = 0.0
+    var hooks = 0
+    var loops = 0
     /// Levels finished without losing a quill.
     var cleanRuns = 0
 
@@ -43,6 +45,8 @@ struct PlayStats: Codable, Hashable {
         playTime = (try? c.decode(Double.self, forKey: .playTime)) ?? 0
         bestFlow = (try? c.decode(Int.self, forKey: .bestFlow)) ?? 1
         endlessBest = (try? c.decode(Double.self, forKey: .endlessBest)) ?? 0
+        hooks = (try? c.decode(Int.self, forKey: .hooks)) ?? 0
+        loops = (try? c.decode(Int.self, forKey: .loops)) ?? 0
         cleanRuns = (try? c.decode(Int.self, forKey: .cleanRuns)) ?? 0
     }
 }

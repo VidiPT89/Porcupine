@@ -22,6 +22,7 @@ extension GameWorld {
         player.controlLock = max(0, player.controlLock - dt)
         tickPower(\.magnet, .magnet)
         tickPower(\.wind, .wind)
+        tickPower(\.ember, .ember)
         // Edges are read from the real buttons, so one held through a stun is not a new press afterwards.
         var jumpPressed = input.jump && !player.prevJump
         var quillPressed = input.quill && !player.prevQuill
@@ -554,6 +555,7 @@ extension GameWorld {
         } else if player.gripTimer <= 0 || input.down {
             player.gripTimer = 0
             player.vel = player.gripNormal * 40
+            emit(.gripRelease)
         }
     }
 }

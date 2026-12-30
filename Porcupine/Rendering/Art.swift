@@ -221,6 +221,16 @@ enum Art {
                     c.addQuadCurve(to: CGPoint(x: w, y: y), control: CGPoint(x: 0, y: y + 4))
                 }
                 c.strokePath()
+            case .ember:
+                let flame = CGMutablePath()
+                flame.move(to: CGPoint(x: 0, y: 11))
+                flame.addCurve(to: CGPoint(x: 0, y: -10), control1: CGPoint(x: 12, y: 2), control2: CGPoint(x: 9, y: -10))
+                flame.addCurve(to: CGPoint(x: 0, y: 11), control1: CGPoint(x: -9, y: -10), control2: CGPoint(x: -8, y: 0))
+                c.addPath(flame)
+                c.setFillColor(UIColor(hex: 0xE8702A).cgColor)
+                c.fillPath()
+                c.setFillColor(UIColor(hex: 0xFFE3A1).cgColor)
+                c.fillEllipse(in: CGRect(x: -3.5, y: -8, width: 7, height: 9))
             }
         }
     }

@@ -87,6 +87,7 @@ extension GameWorld {
             if player.pos.x > b.home.x - b.spec.arenaWidth {
                 b.active = true
                 b.timer = 0
+                emit(.bossPhase(b.stage))
             }
             boss = b
             return
@@ -157,7 +158,7 @@ extension GameWorld {
         boss = b
     }
 
-    /// Takes one point of health from the machine.
+    /// Takes one point of health from the machine. Returns true when that was the last one.
     private mutating func damageBoss() {
         guard var b = boss, !b.defeated else { return }
         b.health -= 1
@@ -170,10 +171,12 @@ extension GameWorld {
             score += 5000
             emit(.bossDefeated(b.pos))
         } else {
+            let before = boss?.stage ?? 0
             b.phase = .stunned
             b.timer = 0
             b.attackIndex = 0
             emit(.bossHit(remaining: b.health))
+            if b.stage != before { emit(.bossPhase(b.stage)) }
         }
         boss = b
     }
@@ -184,7 +187,7 @@ extension GameWorld {
         let reach = b.spec.radius + Tuning.bodyRadius - 4
         guard (b.pos - p).lengthSquared < reach * reach else { return }
         let away = p.x >= b.pos.x ? 1.0 : -1.0
-        if b.vulnerable && player.isCurled {
+        if b.vulnerable && (player.isCurled || player.ember > 0) {
             damageBoss()
             // Pico bounces clear, ready for the next round.
             player.vel = Vec2(away * 300, 440)

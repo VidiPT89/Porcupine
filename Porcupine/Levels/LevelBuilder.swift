@@ -52,6 +52,19 @@ struct PathTurtle {
         arc(radius: radius, from: -90, to: -90 + angle, center: cursor + Vec2(0, radius))
     }
 
+    /// The mirror of `launch`: comes down a curve and ends level. Starts at `angle` degrees of descent.
+    mutating func landing(radius: Double, angle: Double) {
+        let a0 = -90 - angle
+        let rad = a0 * Double.pi / 180
+        let center = cursor - Vec2(cos(rad), sin(rad)) * radius
+        arc(radius: radius, from: a0, to: -90, center: center)
+    }
+
+    /// Ground that curves up into a vertical wall.
+    mutating func quarterPipeUp(radius: Double) {
+        launch(radius: radius, angle: 90)
+    }
+
     /// Samples an arc of a circle; angles in degrees, counter-clockwise from the +x axis.
     mutating func arc(radius: Double, from a0: Double, to a1: Double, center: Vec2) {
         let sweep = abs(a1 - a0) * Double.pi / 180
@@ -100,6 +113,8 @@ struct LevelBuilder {
     mutating func ease(_ run: Double, _ rise: Double) { ground.ease(run, rise) }
     mutating func hill(_ run: Double, _ height: Double) { ground.hill(run, height) }
     mutating func launch(radius: Double, angle: Double) { ground.launch(radius: radius, angle: angle) }
+    mutating func landing(radius: Double, angle: Double) { ground.landing(radius: radius, angle: angle) }
+    mutating func quarterPipeUp(radius: Double) { ground.quarterPipeUp(radius: radius) }
     mutating func step(_ rise: Double) { ground.step(rise) }
 
     /// Ends the current piece of ground and starts a new one further right.
@@ -239,6 +254,12 @@ struct LevelBuilder {
         data.powerUps.append(PowerUpData(kind: kind, position: position))
     }
     mutating func hazard(_ kind: HazardKind, _ rect: Rect) { data.hazards.append(HazardData(kind: kind, rect: rect)) }
+    mutating func zone(_ kind: ZoneKind, _ rect: Rect, vector: Vec2 = .zero) {
+        data.zones.append(ZoneData(kind: kind, rect: rect, vector: vector))
+    }
+    mutating func decor(_ kind: String, at position: Vec2, scale: Double = 1) {
+        data.decor.append(DecorData(kind: kind, position: position, scale: scale))
+    }
 
     /// Places a showdown machine standing on the ground at `x`. The gate stays shut until it is beaten.
     mutating func boss(_ kind: String, x: Double) {
@@ -277,6 +298,9 @@ struct LevelBuilder {
         data.killY = minY - 300
         data.parTime = parTime
         data.medalTimes = [parTime * 1.7, parTime * 1.35, parTime * 1.12, parTime]
+        if data.guide.isEmpty {
+            data.guide = traces.flatMap { $0 }.sorted { $0.x < $1.x }
+        }
         return data
     }
 }

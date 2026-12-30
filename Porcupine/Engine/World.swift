@@ -48,6 +48,7 @@ struct PlayerState: Hashable {
     var magnet = 0.0
     var shell = false
     var wind = 0.0
+    var ember = 0.0
 
     var isCurled: Bool { curl != .none }
     var isGripping: Bool { gripTimer > 0 }
@@ -139,6 +140,7 @@ struct GameWorld {
     var chaserX = -1500.0
     var caught = false
     var farthestX = 0.0
+    var rng: SeededRandom
 
     var events: [GameEvent] = []
 
@@ -148,8 +150,9 @@ struct GameWorld {
     var flowLevel: Int { min(4, Int(flow) + 1) }
     /// Progress inside the current flow level, 0..<1.
     var flowFraction: Double { flowLevel == 4 ? min(1, flow - 3) : flow - flow.rounded(.down) }
+    var sparksFound: Int { sparkTaken.filter { $0 }.count }
 
-    init(runtime: LevelRuntime, options: RunOptions = RunOptions()) {
+    init(runtime: LevelRuntime, options: RunOptions = RunOptions(), seed: UInt64 = 1) {
         self.runtime = runtime
         self.options = options
         let d = runtime.data
@@ -161,14 +164,15 @@ struct GameWorld {
         burrTaken = [Bool](repeating: false, count: d.burrs.count)
         sparkTaken = [Bool](repeating: false, count: d.sparks.count)
         powerTaken = [Bool](repeating: false, count: d.powerUps.count)
+        rng = SeededRandom(seed: seed)
         enemies = d.enemies.enumerated().map { EnemyState(index: $0.offset, data: $0.element) }
         boss = BossState.make(for: d)
         updatePlatforms()
         settleOnGround()
     }
 
-    init(level: LevelData, options: RunOptions = RunOptions()) {
-        self.init(runtime: LevelRuntime(level), options: options)
+    init(level: LevelData, options: RunOptions = RunOptions(), seed: UInt64 = 1) {
+        self.init(runtime: LevelRuntime(level), options: options, seed: seed)
     }
 
     mutating func emit(_ e: GameEvent) { events.append(e) }
@@ -397,6 +401,7 @@ struct GameWorld {
                 case .magnet: player.magnet = Tuning.powerTime
                 case .shell: player.shell = true
                 case .wind: player.wind = Tuning.powerTime
+                case .ember: player.ember = Tuning.powerTime
                 }
                 emit(.power(pu.kind))
             }
@@ -425,6 +430,33 @@ struct GameWorld {
         }
         // A hazard may have sent Pico back to a checkpoint; the rest looks at where he is now.
         p = player.pos
+
+        for z in d.zones where z.rect.contains(p) {
+            switch z.kind {
+            case .updraft:
+                if !player.grounded {
+                    // The draft lifts up to a limit but never slows a faster jump or spring launch.
+                    if player.vel.y < 520 { player.vel.y = min(520, player.vel.y + z.vector.y * Tuning.dt) }
+                    player.vel.x = clamp(player.vel.x + z.vector.x * Tuning.dt, -Tuning.maxRoll, Tuning.maxRoll)
+                    player.jumping = false
+                }
+            case .bouncy:
+                if player.vel.y < -60 || player.grounded {
+                    let bounce = max(z.vector.y, min(900, abs(player.vel.y) * 0.9 + 260))
+                    player.vel = Vec2(player.grounded ? player.gs : player.vel.x, bounce)
+                    player.grounded = false
+                    player.jumping = false
+                    player.coyote = 0
+                    if player.curl == .none { player.curl = .jump }
+                    addFlow(0.15)
+                    emit(.spring(p))
+                }
+            case .shallows:
+                if player.grounded && player.curl != .roll && abs(player.gs) > 240 {
+                    player.gs = approach(player.gs, sign(player.gs) * 240, 900 * Tuning.dt)
+                }
+            }
+        }
 
         for (idx, c) in d.checkpoints.enumerated() where idx > checkpoint {
             if abs(c.x - p.x) < 24 && p.y > c.y - 20 && p.y < c.y + 140 {

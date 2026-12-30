@@ -2,7 +2,7 @@ import Foundation
 
 /// Surface materials. They change friction, footsteps, looks and whether quills can grip.
 enum Material: String, Codable, CaseIterable {
-    case grass, stone, wood, cork, tile, glass
+    case grass, stone, wood, cork, tile, salt, glass, brass, sand
 
     var isGrippable: Bool { self == .wood || self == .cork }
 
@@ -10,6 +10,7 @@ enum Material: String, Codable, CaseIterable {
     var grip: Double {
         switch self {
         case .glass: return 0.22
+        case .salt: return 0.55
         default: return 1
         }
     }
@@ -44,7 +45,7 @@ struct LoopData: Codable, Hashable {
 }
 
 enum PowerKind: String, Codable, CaseIterable {
-    case magnet, shell, wind
+    case magnet, shell, wind, ember
 }
 
 struct PowerUpData: Codable, Hashable {
@@ -60,7 +61,7 @@ struct SpringData: Codable, Hashable {
 }
 
 enum EnemyKind: String, Codable, CaseIterable {
-    case windupMouse, umbrella, spitterPot, sawTop, hopClock
+    case windupMouse, umbrella, spitterPot, sawTop, hopClock, shieldCan, spyLamp, trickSpring
 }
 
 struct EnemyData: Codable, Hashable {
@@ -80,12 +81,34 @@ struct PlatformData: Codable, Hashable {
 }
 
 enum HazardKind: String, Codable {
-    case thorns, steam
+    case thorns, steam, saw
 }
 
 struct HazardData: Codable, Hashable {
     var kind: HazardKind
     var rect: Rect
+}
+
+enum ZoneKind: String, Codable {
+    /// Rising hot air: pushes Pico along `vector`.
+    case updraft
+    /// A stretched clothesline: bounces whatever lands on it.
+    case bouncy
+    /// Layer of water that slows running.
+    case shallows
+}
+
+struct ZoneData: Codable, Hashable {
+    var kind: ZoneKind
+    var rect: Rect
+    var vector: Vec2 = .zero
+}
+
+/// Purely decorative prop. Never affects the simulation.
+struct DecorData: Codable, Hashable {
+    var kind: String
+    var position: Vec2
+    var scale: Double = 1
 }
 
 struct LevelData: Codable, Hashable {
@@ -106,13 +129,16 @@ struct LevelData: Codable, Hashable {
     var enemies: [EnemyData] = []
     var platforms: [PlatformData] = []
     var hazards: [HazardData] = []
+    var zones: [ZoneData] = []
+    var decor: [DecorData] = []
     var bounds = Rect(minX: 0, minY: -400, maxX: 1000, maxY: 600)
     /// Falling below this height sends Pico back to the last checkpoint.
     var killY: Double = -400
     /// Target time in seconds for the third Lume, and the four medal times.
     var parTime: Double = 90
     var medalTimes: [Double] = [150, 120, 100, 85]
-    /// Waypoints towards each spark, used by the tests that prove every spark can be reached.
+    /// Waypoints along the main route and towards each spark, used by the validator.
+    var guide: [Vec2] = []
     var sparkGuides: [[Vec2]] = []
     var boss: String?
     /// Centre of the showdown machine when it rests.

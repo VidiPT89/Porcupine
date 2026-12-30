@@ -122,3 +122,8 @@ struct SparkIcon: View {
             .foregroundStyle(found ? brand.accent : brand.secondaryText.opacity(0.6))
     }
 }
+
+extension View {
+    /// The brand colours for the scheme in use.
+    func brand(_ scheme: ColorScheme) -> Brand { Brand(dark: scheme == .dark) }
+}
