@@ -12,6 +12,7 @@ struct MovesView: View {
             return [("arrow.left.and.right", .moveRun, .oneTouchHint),
                     ("arrow.up", .moveJump, .moveJumpHint),
                     ("arrow.up.left.and.arrow.down.right", .moveClimb, .moveClimbHint),
+                    ("circle.dashed", .moveRing, .moveRingHint),
                     ("rays", .moveQuill, .moveQuillHint)]
         }
         return [("arrow.left.and.right", .moveRun, .moveRunHint),
@@ -19,6 +20,7 @@ struct MovesView: View {
                 ("arrow.down.right.circle", .moveRoll, .moveRollHint),
                 ("bolt.fill", .moveDash, .moveDashHint),
                 ("arrow.up.left.and.arrow.down.right", .moveClimb, .moveClimbHint),
+                    ("circle.dashed", .moveRing, .moveRingHint),
                 ("rays", .moveQuill, .moveQuillHint)]
     }
 

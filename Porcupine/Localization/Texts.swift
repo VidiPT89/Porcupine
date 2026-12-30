@@ -65,7 +65,7 @@ enum L: String, CaseIterable {
     // How to play
     case howToPlay, gotIt
     case moveRun, moveRunHint, moveJump, moveJumpHint, moveRoll, moveRollHint
-    case moveDash, moveDashHint, moveClimb, moveClimbHint, moveQuill, moveQuillHint
+    case moveDash, moveDashHint, moveClimb, moveClimbHint, moveQuill, moveQuillHint, moveRing, moveRingHint
 }
 
 enum Texts {
@@ -400,7 +400,9 @@ enum Texts {
         .moveClimb: "Trepar",
         .moveClimbHint: "Salta contra madeira ou cortiça para te agarrares. Salta outra vez para passar à parede do outro lado.",
         .moveQuill: "Espinhos",
-        .moveQuillHint: "No ar, o botão dos espinhos prende-te a uma argola ou solta um impulso que afasta as engenhocas.",
+        .moveRing: "Argolas",
+        .moveRingHint: "Salta para perto de uma argola e o Pico prende-se sozinho. Toca no salto para te largares em direção à seguinte.",
+        .moveQuillHint: "No ar, o botão dos espinhos solta um impulso que afasta as engenhocas.",
     ]
 
     static let en: [L: String] = [
@@ -672,6 +674,8 @@ enum Texts {
         .moveClimb: "Climb",
         .moveClimbHint: "Jump into wood or cork to grip it. Jump again to kick over to the wall on the other side.",
         .moveQuill: "Quills",
-        .moveQuillHint: "In the air, the quill button hooks a ring or lets out a burst that knocks contraptions away.",
+        .moveRing: "Rings",
+        .moveRingHint: "Jump close to a ring and Pico catches it by himself. Tap jump to let go towards the next one.",
+        .moveQuillHint: "In the air, the quill button lets out a burst that knocks contraptions away.",
     ]
 }

@@ -79,7 +79,7 @@ xcodebuild -project Porcupine.xcodeproj -scheme Porcupine \
 
 ## 📖 Usage
 
-Rest your left thumb anywhere on the left side of the screen to run, and pull down to curl into a ball. On the right, **Jump** goes higher the longer you hold it, and **Quill** hooks a ring or bursts, depending on where Pico is. Jump into wood or cork to grip it, and jump again to kick over to the wall on the other side. Standing still, hold down and tap Jump up to three times, then let go to dash. The pause menu has a **How to play** card with every move.
+Rest your left thumb anywhere on the left side of the screen to run, and pull down to curl into a ball. On the right, **Jump** goes higher the longer you hold it, and **Quill** lets out a burst that knocks contraptions away. Jump into wood or cork to grip it, and jump again to kick over to the wall on the other side. Jump close to a hanging ring to catch it, and tap Jump to let go towards the next one. Standing still, hold down and tap Jump up to three times, then let go to dash. The pause menu has a **How to play** card with every move.
 
 **Adventure** follows Pico through six worlds, from Misty Ridge to the Great Lantern, to win back the light stolen by Dr. Pega. **Time Trial** races your best ghost. **Trail of the Day** brings one new level every day. **Endless Run** lasts as long as you stay ahead of the storm. **Collection** holds everything you have unlocked, and **Records** keeps best times and achievements. **Settings** is where you choose Português (PT-PT) or English, Dark, Light or System appearance, sound, haptics, controls and accessibility options, and open the [privacy policy](PRIVACY.md): the game collects no data.
 
