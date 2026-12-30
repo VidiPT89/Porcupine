@@ -132,6 +132,20 @@ final class QuillTests: XCTestCase {
         XCTAssertFalse(w.player.isGripping)
     }
 
+    func testAWoodenWallLowEnoughToJumpIsJumpedNotGripped() {
+        for height in [100.0, 120.0, 130.0] {
+            let level = Rooms.build { b in
+                b.flat(3000)
+                b.box(Vec2(600, 0), width: 60, height: height, material: .wood)
+            }
+            var w = GameWorld(level: level)
+            w.player.pos.x = 580
+            w.settleOnGround()
+            w.run(InputFrame(moveX: 1, jump: true), seconds: 1.5)
+            XCTAssertGreaterThan(w.player.pos.x, 680, "a \(Int(height)) pt wooden wall is cleared with a held jump")
+        }
+    }
+
     func testHoldingDownKeepsPicoOffTheWall() {
         var w = GameWorld(level: corkRoom())
         w.player.pos.x = 540

@@ -484,8 +484,10 @@ extension GameWorld {
             s.material.isGrippable && s.platform < 0 && abs(s.n.y) < 0.35 && s.chain != chain
         }
         guard let hit else { return false }
-        // Only a wall that goes on above him: a step or a low ledge is hopped over, not clung to.
-        let above = terrain.raycast(from: player.pos + Vec2(0, Tuning.autoGripHeadroom), dir: Vec2(side, 0),
+        // Only a wall that goes on above him, and above where this jump would carry him: a step,
+        // a low ledge or a wall he is about to clear is hopped over, not clung to.
+        let rise = player.vel.y > 0 ? player.vel.y * player.vel.y / (2 * Tuning.gravity) + Tuning.bodyRadius : 0
+        let above = terrain.raycast(from: player.pos + Vec2(0, max(Tuning.autoGripHeadroom, rise)), dir: Vec2(side, 0),
                                     maxDistance: Tuning.bodyRadius + Tuning.autoGripReach + 6, view: view) { s in
             s.material.isGrippable && s.platform < 0 && abs(s.n.y) < 0.35 && s.chain != chain
         }
