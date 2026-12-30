@@ -211,9 +211,11 @@ struct ResultView: View {
 private struct Celebration: View {
     let colours: [Color]
     @State private var start = Date()
+    @State private var over = false
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        // Paused once the last spark has faded, so an open card costs nothing.
+        TimelineView(.animation(paused: over)) { timeline in
             Canvas { ctx, size in
                 let t = timeline.date.timeIntervalSince(start)
                 guard t < 2.2 else { return }
@@ -245,6 +247,10 @@ private struct Celebration: View {
             }
         }
         .ignoresSafeArea()
+        .task {
+            try? await Task.sleep(for: .seconds(2.3))
+            over = true
+        }
     }
 }
 

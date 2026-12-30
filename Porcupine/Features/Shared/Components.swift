@@ -110,7 +110,8 @@ struct TileButton: View {
                     .foregroundStyle(brand.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.center)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.6)
+                    .allowsTightening(true)
             }
             .padding(.horizontal, 6)
             .frame(maxWidth: .infinity, minHeight: 68)
