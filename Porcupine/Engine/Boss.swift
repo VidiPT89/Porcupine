@@ -8,6 +8,8 @@ enum BossAttack: Hashable {
     case wave
     /// The machine leaps to where the player stands.
     case pounce
+    /// Shots fall in a row from above, one after another, and have to be run out from under.
+    case rain
 }
 
 /// The fixed numbers of a showdown. Every machine follows the same rhythm:
@@ -31,10 +33,29 @@ struct BossSpec: Hashable {
             // It charges along the rails and has to be jumped; it tires sooner than the kettle but hits harder.
             return BossSpec(health: 7, radius: 50, arenaWidth: 760, restTime: 0.8, warnTime: 0.9, tiredTime: 2.0,
                             stages: [[.pounce], [.wave, .pounce], [.pounce, .lob, .wave]])
+        case "crab":
+            // Its claws sweep the floor; it pounces more as it loses its temper.
+            return BossSpec(health: 7, radius: 48, arenaWidth: 720, restTime: 0.8, warnTime: 0.85, tiredTime: 2.0,
+                            stages: [[.wave], [.wave, .pounce], [.pounce, .wave, .lob]])
+        case "reaper":
+            // It advances in leaps and throws what it cuts into the air.
+            return BossSpec(health: 8, radius: 52, arenaWidth: 780, restTime: 0.75, warnTime: 0.8, tiredTime: 1.9,
+                            stages: [[.pounce, .wave], [.pounce, .rain], [.rain, .pounce, .wave]])
+        case "octopus":
+            // Eight arms, so there is always something in the air.
+            return BossSpec(health: 8, radius: 54, arenaWidth: 780, restTime: 0.7, warnTime: 0.8, tiredTime: 1.9,
+                            stages: [[.lob, .rain], [.rain, .wave], [.lob, .pounce, .rain]])
+        case "pega":
+            // Dr. Pega in his flying machine: three stages, each with more tricks than the last.
+            return BossSpec(health: 9, radius: 50, arenaWidth: 820, restTime: 0.65, warnTime: 0.8, tiredTime: 1.8,
+                            stages: [[.lob, .wave], [.rain, .pounce], [.pounce, .rain, .wave, .lob]])
         default:
             return nil
         }
     }
+
+    /// Every showdown, in the order of the Adventure.
+    static let kinds = ["kettle", "tram", "crab", "reaper", "octopus", "pega"]
 }
 
 /// State of a showdown. Driven by `GameWorld.stepBoss`.
@@ -131,6 +152,14 @@ extension GameWorld {
                 while b.shotsFired < 2 && b.timer >= Double(b.shotsFired) * 0.7 {
                     shots.append(Shot(pos: Vec2(b.pos.x + side * b.spec.radius, b.home.y - b.spec.radius + 14),
                                       vel: Vec2(side * 330, 0), life: 2.4, gravity: 0))
+                    b.shotsFired += 1
+                }
+                done = b.timer >= 1.3
+            case .rain:
+                // Five shots dropped in a row over where the player stood when it took aim.
+                while b.shotsFired < 5 && b.timer >= Double(b.shotsFired) * 0.2 {
+                    let x = b.jumpTo.x + Double(b.shotsFired - 2) * 120 * -side
+                    shots.append(Shot(pos: Vec2(x, b.home.y + 430), vel: Vec2(0, -60), life: 3))
                     b.shotsFired += 1
                 }
                 done = b.timer >= 1.3

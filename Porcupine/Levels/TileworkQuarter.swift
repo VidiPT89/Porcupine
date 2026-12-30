@@ -2,51 +2,6 @@ import Foundation
 
 /// World 2: steep alleys, awnings, rooftops and a tram that has lost its driver.
 enum TileworkQuarter {
-    /// Three ledges like awnings, with a spark above the last one.
-    private static func awnings(_ b: inout LevelBuilder) {
-        let s = Vec2(b.x, b.y)
-        b.ledge(s + Vec2(40, 84), width: 110)
-        b.ledge(s + Vec2(200, 160), width: 110)
-        b.ledge(s + Vec2(380, 160), width: 110)
-        b.spark(s + Vec2(435, 210))
-        b.data.sparkGuides.append([s + Vec2(95, 110), s + Vec2(255, 186), s + Vec2(435, 200)])
-        b.chestnuts(from: s + Vec2(215, 186), count: 3)
-        b.flat(620)
-    }
-
-    /// Two wooden scaffolds close together: climb between them to the roof and the spark.
-    private static func houses(_ b: inout LevelBuilder, tall: Bool) {
-        let t = Vec2(b.x, b.y)
-        let roof = tall ? 400.0 : 300.0
-        b.box(t + Vec2(0, 84), width: 40, height: roof + 30, material: .wood)
-        b.box(t + Vec2(150, 84), width: 40, height: roof - 84, material: .wood)
-        b.island(at: t + Vec2(190, roof), thickness: 40, material: .wood) { $0.flat(tall ? 240 : 220) }
-        b.chestnuts(from: t + Vec2(95, 100), count: tall ? 7 : 5, step: Vec2(0, 44))
-        if tall {
-            b.spark(t + Vec2(380, 440))
-            b.data.sparkGuides.append([t + Vec2(95, 16), t + Vec2(95, 180), t + Vec2(95, 330), t + Vec2(240, 422), t + Vec2(380, 440)])
-        } else {
-            b.spark(t + Vec2(360, 340))
-            b.data.sparkGuides.append([t + Vec2(95, 16), t + Vec2(95, 230), t + Vec2(240, 322), t + Vec2(360, 340)])
-        }
-        b.flat(740)
-    }
-
-    /// A passage under a footbridge hides a spark; the bridge is the quick way.
-    private static func underpass(_ b: inout LevelBuilder) {
-        let dip = Vec2(b.x, b.y)
-        b.ease(200, -110)
-        b.flat(420)
-        b.ease(200, 110)
-        b.box(dip + Vec2(120, -44), width: 580, height: 44, material: .stone)
-        b.spark(dip + Vec2(410, -88))
-        b.chestnuts(from: dip + Vec2(250, -86), count: 5)
-        b.chestnuts(from: dip + Vec2(460, -86), count: 5)
-        b.data.sparkGuides.append([dip + Vec2(120, -70), dip + Vec2(410, -90)])
-        b.chestnuts(from: dip + Vec2(160, 26), count: 16)
-        b.flat(300)
-    }
-
     /// Steep alleys: steps down the hill, awnings and a first climb between houses.
     static func level1() -> LevelData {
         var b = LevelBuilder(id: "tiles-1", world: 2, index: 0, material: .tile)
@@ -61,7 +16,7 @@ enum TileworkQuarter {
             if k == 1 { b.enemyOnGround(.hopClock, x: b.x - 110, range: 70) }
         }
         b.flat(200)
-        awnings(&b)
+        Pieces.awnings(&b)
         b.enemyOnGround(.sawTop, x: b.x - 300, range: 90)
         b.checkpoint(x: b.x - 60)
 
@@ -84,7 +39,7 @@ enum TileworkQuarter {
         TrailChunks.doubleRings(&b)
         b.ease(360, 150)
         b.flat(200)
-        houses(&b, tall: false)
+        Pieces.climb(&b, tall: false)
         b.enemyOnGround(.hopClock, x: b.x - 280, range: 100)
         b.flat(200)
         b.checkpoint(x: b.x - 60)
@@ -92,7 +47,7 @@ enum TileworkQuarter {
         b.ease(360, 150)
         b.flat(200)
 
-        underpass(&b)
+        Pieces.underpass(&b)
         b.enemy(.umbrella, at: Vec2(b.x - 150, b.y + 170), range: 100)
         b.checkpoint(x: b.x - 60)
 
@@ -177,7 +132,7 @@ enum TileworkQuarter {
         b.flat(460)
         b.checkpoint(x: b.x - 320)
 
-        houses(&b, tall: true)
+        Pieces.climb(&b, tall: true)
         b.enemyOnGround(.hopClock, x: b.x - 260, range: 110)
 
         // Down the last street, through a loop, to the gate.
@@ -219,7 +174,7 @@ enum TileworkQuarter {
         b.flat(260)
         b.checkpoint(x: b.x - 120)
 
-        awnings(&b)
+        Pieces.awnings(&b)
         b.enemyOnGround(.sawTop, x: b.x - 300, range: 90)
 
         // The depot ramp, a loop, and the passage under the platform.
@@ -231,7 +186,7 @@ enum TileworkQuarter {
         b.flat(60)
         b.loop(radius: 96)
         b.flat(360)
-        underpass(&b)
+        Pieces.underpass(&b)
         b.burr(Vec2(b.x - 160, b.y + 22))
         b.checkpoint(x: b.x - 80)
 

@@ -66,7 +66,7 @@ final class Backdrop {
             let holder = SKNode()
             holder.zPosition = 3 + CGFloat(i) * 2
             let path = Backdrop.ridge(period: period, height: heights[min(i, 3)], roughness: 4 + i * 2, rng: &rng,
-                                      trees: i >= 2)
+                                      trees: i >= 2 && theme.ridgeTrees)
             for copy in 0..<3 {
                 let shape = SKShapeNode(path: path)
                 shape.fillColor = color

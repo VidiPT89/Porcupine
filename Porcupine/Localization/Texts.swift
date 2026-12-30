@@ -14,9 +14,11 @@ enum L: String, CaseIterable {
     // Home
     case play, training, settings, tagline
     // Map
-    case adventure, world1, world2
+    case adventure, world1, world2, world3, world4, world5, world6
     case levelRidge1, levelRidge2, levelRidge3, levelTiles1, levelTiles2, levelTiles3
-    case bossKettle, bossTram
+    case levelSalt1, levelSalt2, levelSalt3, levelCork1, levelCork2, levelCork3
+    case levelCoast1, levelCoast2, levelCoast3, levelLantern1, levelLantern2, levelLantern3
+    case bossKettle, bossTram, bossCrab, bossReaper, bossOctopus, bossPega
     case locked, bestTime, noTime, sparksFound, lumes, start, back
     // Game
     case pause, paused, resume, restart, exitToMap, exitToHome
@@ -43,6 +45,12 @@ enum L: String, CaseIterable {
     case continueRun, easyJumps, easyJumpsHint, saveFailed, announceCheckpoint, announceTired, announceSpark
     case storyIntro1a, storyIntro1b, storyIntro1c, storyOutro1a, storyOutro1b
     case storyIntro2a, storyIntro2b, storyIntro2c, storyOutro2a, storyOutro2b
+    case storyIntro3a, storyIntro3b, storyIntro3c, storyOutro3a, storyOutro3b
+    case storyIntro4a, storyIntro4b, storyIntro4c, storyOutro4a, storyOutro4b
+    case storyIntro5a, storyIntro5b, storyIntro5c, storyOutro5a, storyOutro5b
+    case storyIntro6a, storyIntro6b, storyIntro6c, storyOutro6a, storyOutro6b
+    // Showdown Rush
+    case showdownRush, rushHint, rushLocked, rushStage, rushDone, rushBest
     case showGhost, timeTrialEmpty, newAchievement, aheadOfGhost, behindGhost, runOver, dailyDone, streakNow
     // Requirements
     case reqFree, reqLumes, reqSparks, reqChestnuts, reqContraptions, reqEndless, reqStreak, reqFlow, reqMedal, reqLevel
@@ -72,7 +80,7 @@ enum Texts {
     }
 
     static func worldName(_ world: Int, _ language: Language) -> String {
-        let keys: [L] = [.world1, .world2]
+        let keys: [L] = [.world1, .world2, .world3, .world4, .world5, .world6]
         return world >= 1 && world <= keys.count ? string(keys[world - 1], language) : ""
     }
 
@@ -88,12 +96,28 @@ enum Texts {
         "tiles-1": .levelTiles1,
         "tiles-2": .levelTiles2,
         "tiles-3": .levelTiles3,
+        "salt-1": .levelSalt1,
+        "salt-2": .levelSalt2,
+        "salt-3": .levelSalt3,
+        "cork-1": .levelCork1,
+        "cork-2": .levelCork2,
+        "cork-3": .levelCork3,
+        "coast-1": .levelCoast1,
+        "coast-2": .levelCoast2,
+        "coast-3": .levelCoast3,
+        "lantern-1": .levelLantern1,
+        "lantern-2": .levelLantern2,
+        "lantern-3": .levelLantern3,
     ]
 
     static func bossName(_ kind: String, _ language: Language) -> String {
         switch kind {
         case "kettle": return string(.bossKettle, language)
         case "tram": return string(.bossTram, language)
+        case "crab": return string(.bossCrab, language)
+        case "reaper": return string(.bossReaper, language)
+        case "octopus": return string(.bossOctopus, language)
+        case "pega": return string(.bossPega, language)
         default: return ""
         }
     }
@@ -111,6 +135,10 @@ enum Texts {
         .adventure: "Aventura",
         .world1: "Serra das Brumas",
         .world2: "Bairro dos Azulejos",
+        .world3: "Salinas de Vidro",
+        .world4: "Montado de Cortiça",
+        .world5: "Costa dos Gigantes",
+        .world6: "A Grande Lanterna",
         .levelRidge1: "Primeiros Passos",
         .levelRidge2: "Troncos Ocos",
         .levelRidge3: "O Bule Trovão",
@@ -119,6 +147,22 @@ enum Texts {
         .levelTiles2: "Por Cima dos Telhados",
         .levelTiles3: "O Elétrico Louco",
         .bossTram: "Elétrico Louco",
+        .levelSalt1: "Espelhos de Água",
+        .levelSalt2: "Montes de Sal",
+        .levelSalt3: "O Caranguejo Moinho",
+        .levelCork1: "Sombra dos Sobreiros",
+        .levelCork2: "Vento Suão",
+        .levelCork3: "A Ceifeira de Corda",
+        .levelCoast1: "Falésias do Farol",
+        .levelCoast2: "À Frente da Onda",
+        .levelCoast3: "O Polvo de Latão",
+        .levelLantern1: "Rodas Dentadas",
+        .levelLantern2: "A Escadaria de Vidro",
+        .levelLantern3: "O Dr. Pega",
+        .bossCrab: "Caranguejo Moinho",
+        .bossReaper: "Ceifeira de Corda",
+        .bossOctopus: "Polvo de Latão",
+        .bossPega: "Dr. Pega",
         .locked: "Fechado",
         .bestTime: "Melhor tempo",
         .noTime: "Sem tempo",
@@ -244,6 +288,32 @@ enum Texts {
         .storyIntro2c: "Nos carris, alguma coisa anda à solta.",
         .storyOutro2a: "O Elétrico Louco parou e os candeeiros acenderam-se um a um.",
         .storyOutro2b: "O Dr. Pega voltou a fugir. O Pico e a Faísca vão atrás dele.",
+        .storyIntro3a: "Nas Salinas de Vidro, a água é um espelho e o chão escorrega.",
+        .storyIntro3b: "O Dr. Pega escondeu um Lume no velho moinho de sal.",
+        .storyIntro3c: "E deixou lá alguém de pinças afiadas a guardá-lo.",
+        .storyOutro3a: "O Caranguejo Moinho deixou de rodar e o sal voltou a brilhar.",
+        .storyOutro3b: "Um rasto de penas segue para a planície.",
+        .storyIntro4a: "No Montado de Cortiça o ar ferve e levanta quem salta para dentro dele.",
+        .storyIntro4b: "As paredes de cortiça deixam-se agarrar pelos espinhos.",
+        .storyIntro4c: "Ao longe, uma máquina ceifa de dia e de noite.",
+        .storyOutro4a: "A Ceifeira de Corda ficou sem corda a meio da eira.",
+        .storyOutro4b: "Do alto do monte já se vê o mar.",
+        .storyIntro5a: "Na Costa dos Gigantes as ondas são do tamanho de casas.",
+        .storyIntro5b: "Quem fica parado é apanhado.",
+        .storyIntro5c: "Lá em baixo, no porto, mexem-se oito braços de latão.",
+        .storyOutro5a: "O Polvo de Latão afundou-se e o farol da costa acendeu-se.",
+        .storyOutro5b: "Só falta um Lume, e está lá em cima.",
+        .storyIntro6a: "A Grande Lanterna flutua acima das nuvens.",
+        .storyIntro6b: "Lá dentro arde toda a luz que o Dr. Pega roubou.",
+        .storyIntro6c: "O Pico bocejou, apertou o lenço e começou a subir.",
+        .storyOutro6a: "A luz voltou aos seis faróis e o Dr. Pega ficou só com as suas colheres.",
+        .storyOutro6b: "O Pico foi, finalmente, dormir a sesta.",
+        .showdownRush: "Desafio dos Confrontos",
+        .rushHint: "Os seis confrontos seguidos, contra o relógio.",
+        .rushLocked: "Acaba a Aventura para abrir este desafio.",
+        .rushStage: "Confronto %d de %d",
+        .rushDone: "Desafio concluído",
+        .rushBest: "Melhor tempo",
         .showGhost: "Mostrar fantasma",
         .timeTrialEmpty: "Conclui um nível na Aventura para o correres aqui.",
         .newAchievement: "Conquista: %@",
@@ -323,6 +393,10 @@ enum Texts {
         .adventure: "Adventure",
         .world1: "Misty Ridge",
         .world2: "Tilework Quarter",
+        .world3: "Glass Saltpans",
+        .world4: "Cork Plains",
+        .world5: "Giant's Coast",
+        .world6: "The Great Lantern",
         .levelRidge1: "First Steps",
         .levelRidge2: "Hollow Logs",
         .levelRidge3: "The Thunder Kettle",
@@ -331,6 +405,22 @@ enum Texts {
         .levelTiles2: "Over the Rooftops",
         .levelTiles3: "The Runaway Tram",
         .bossTram: "Runaway Tram",
+        .levelSalt1: "Water Mirrors",
+        .levelSalt2: "Salt Heaps",
+        .levelSalt3: "The Windmill Crab",
+        .levelCork1: "Cork Oak Shade",
+        .levelCork2: "The Hot Wind",
+        .levelCork3: "The Clockwork Reaper",
+        .levelCoast1: "Lighthouse Cliffs",
+        .levelCoast2: "Ahead of the Wave",
+        .levelCoast3: "The Brass Octopus",
+        .levelLantern1: "Cogwheels",
+        .levelLantern2: "The Glass Stairway",
+        .levelLantern3: "Dr. Pega",
+        .bossCrab: "Windmill Crab",
+        .bossReaper: "Clockwork Reaper",
+        .bossOctopus: "Brass Octopus",
+        .bossPega: "Dr. Pega",
         .locked: "Locked",
         .bestTime: "Best time",
         .noTime: "No time yet",
@@ -456,6 +546,32 @@ enum Texts {
         .storyIntro2c: "Something is loose on the tram rails.",
         .storyOutro2a: "The Runaway Tram stopped and the lamps came on one by one.",
         .storyOutro2b: "Dr. Pega got away again. Pico and Faísca are right behind him.",
+        .storyIntro3a: "In the Glass Saltpans the water is a mirror and the ground is slippery.",
+        .storyIntro3b: "Dr. Pega hid a Lume in the old salt mill.",
+        .storyIntro3c: "And he left someone with sharp claws to guard it.",
+        .storyOutro3a: "The Windmill Crab stopped turning and the salt shone again.",
+        .storyOutro3b: "A trail of feathers leads out to the plain.",
+        .storyIntro4a: "On the Cork Plains the air shimmers and lifts whoever jumps into it.",
+        .storyIntro4b: "Cork walls let quills take hold.",
+        .storyIntro4c: "Far off, a machine reaps by day and by night.",
+        .storyOutro4a: "The Clockwork Reaper wound down in the middle of the threshing floor.",
+        .storyOutro4b: "From the hilltop, the sea is already in sight.",
+        .storyIntro5a: "On Giant's Coast the waves are as tall as houses.",
+        .storyIntro5b: "Whoever stands still gets caught.",
+        .storyIntro5c: "Down in the harbour, eight brass arms are stirring.",
+        .storyOutro5a: "The Brass Octopus sank and the lighthouse on the coast lit up.",
+        .storyOutro5b: "Only one Lume is left, and it is up there.",
+        .storyIntro6a: "The Great Lantern floats above the clouds.",
+        .storyIntro6b: "Inside burns all the light Dr. Pega stole.",
+        .storyIntro6c: "Pico yawned, tightened his scarf and started to climb.",
+        .storyOutro6a: "The light went back to the six lighthouses and Dr. Pega was left with his spoons.",
+        .storyOutro6b: "Pico, at last, went for his nap.",
+        .showdownRush: "Showdown Rush",
+        .rushHint: "All six showdowns in a row, against the clock.",
+        .rushLocked: "Finish the Adventure to open this challenge.",
+        .rushStage: "Showdown %d of %d",
+        .rushDone: "Challenge complete",
+        .rushBest: "Best time",
         .showGhost: "Show ghost",
         .timeTrialEmpty: "Finish a level in Adventure to race it here.",
         .newAchievement: "Achievement: %@",

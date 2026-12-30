@@ -230,6 +230,10 @@ struct GameWorld {
 
     mutating func stepChaser() {
         farthestX = max(farthestX, player.pos.x)
+        if level.tide && !options.chaser {
+            stepTide()
+            return
+        }
         guard options.chaser, !finished else { return }
         chaserX += GameWorld.chaserSpeed(at: Double(tick) * Tuning.dt) * Tuning.dt
         // It never falls hopelessly behind, so slowing down always matters.
@@ -239,6 +243,21 @@ struct GameWorld {
             finished = true
             finishTick = tick
             emit(.caught)
+        }
+    }
+
+    /// The wave of a tide level. It never ends the run: it washes Pico back to the last checkpoint.
+    private mutating func stepTide() {
+        guard !finished else { return }
+        chaserX = max(chaserX + Tuning.tideSpeed * Tuning.dt, player.pos.x - Tuning.tideLead)
+        // It stops short of a showdown, which is trouble enough.
+        if let b = boss, !b.defeated { chaserX = min(chaserX, b.home.x - b.spec.arenaWidth - 200) }
+        if player.pos.x <= chaserX {
+            hits += 1
+            dropFlow()
+            emit(.hurt)
+            respawn()
+            chaserX = player.pos.x - Tuning.tideLead
         }
     }
 

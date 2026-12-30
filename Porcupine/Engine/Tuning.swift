@@ -95,6 +95,9 @@ enum Tuning {
     static let chaserAccel = 3.2
     static let chaserMaxSpeed = 560.0
     static let chaserMaxLead = 900.0
+    /// The wave of a tide level keeps one steady pace, a little slower than a flat run.
+    static let tideSpeed = 285.0
+    static let tideLead = 760.0
 
     // MARK: Flow
     static let flowIdleSpeed = 150.0

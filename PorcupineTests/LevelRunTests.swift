@@ -76,9 +76,10 @@ final class LevelRunTests: XCTestCase {
     /// engine or a level changes. It rewrites RecordedRuns.swift.
     func testRecordRuns() throws {
         guard ProcessInfo.processInfo.environment["PORCUPINE_RECORD"] != nil else { throw XCTSkip("recording is off") }
-        let only = ProcessInfo.processInfo.environment["PORCUPINE_ONLY"]
+        // One level id, or several separated by commas.
+        let only = ProcessInfo.processInfo.environment["PORCUPINE_ONLY"]?.split(separator: ",").map(String.init)
         var table = RecordedRuns.table
-        for info in LevelCatalog.levels where only == nil || only == info.id {
+        for info in LevelCatalog.levels where only?.contains(info.id) ?? true {
             guard let level = LevelCatalog.level(info.id) else { continue }
             var found: [InputFrame]?
             for seed in 1...6 where found == nil {

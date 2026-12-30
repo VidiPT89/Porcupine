@@ -72,11 +72,21 @@ struct WorldTheme {
     /// Tint laid over everything in the foreground at night.
     var ambient: SKColor
     var night: Bool
+    /// Little conifers along the far ridges. Off where no tree would grow.
+    var ridgeTrees = true
 
     static func make(world: Int, night: Bool) -> WorldTheme {
         switch world {
         case 2:
             return night ? tileworkNight : tileworkDay
+        case 3:
+            return night ? saltpansNight : saltpansDay
+        case 4:
+            return night ? corkPlainsNight : corkPlainsDay
+        case 5:
+            return night ? coastNight : coastDay
+        case 6:
+            return night ? lanternNight : lanternDay
         default:
             return night ? mistyRidgeNight : mistyRidgeDay
         }
@@ -112,6 +122,90 @@ struct WorldTheme {
         top: SKColor(hex: 0x2A4E80), topLight: SKColor(hex: 0x4F7AB5),
         foliage: SKColor(hex: 0x27463A), accent: SKColor(hex: 0xF5B041),
         ambient: SKColor(hex: 0x1A1238, alpha: 0.22), night: true)
+
+    /// Pink light on white salt and still water.
+    static let saltpansDay = WorldTheme(
+        skyTop: SKColor(hex: 0x8FC9E8), skyBottom: SKColor(hex: 0xFCD9D2),
+        orb: SKColor(hex: 0xFFF6DC), orbGlow: SKColor(hex: 0xFFB8A8),
+        hills: [SKColor(hex: 0xF7E6E2), SKColor(hex: 0xEBCFD2), SKColor(hex: 0xD6B4C2), SKColor(hex: 0xB893AE)],
+        mist: SKColor(hex: 0xFFFFFF, alpha: 0.38),
+        earth: SKColor(hex: 0xF2F0EA), earthShade: SKColor(hex: 0xD8D5CC),
+        top: SKColor(hex: 0xFFFFFF), topLight: SKColor(hex: 0xFFFFFF),
+        foliage: SKColor(hex: 0x6E9C8A), accent: SKColor(hex: 0xF28BA8),
+        ambient: SKColor(hex: 0xFFFFFF, alpha: 0), night: false, ridgeTrees: false)
+
+    static let saltpansNight = WorldTheme(
+        skyTop: SKColor(hex: 0x081A2B), skyBottom: SKColor(hex: 0x1F4A5C),
+        orb: SKColor(hex: 0xF4F1DE), orbGlow: SKColor(hex: 0x7FC6D8),
+        hills: [SKColor(hex: 0x2C5566), SKColor(hex: 0x234656), SKColor(hex: 0x1A3745), SKColor(hex: 0x122834)],
+        mist: SKColor(hex: 0x9FD4E0, alpha: 0.18),
+        earth: SKColor(hex: 0x8D9BA6), earthShade: SKColor(hex: 0x6C7985),
+        top: SKColor(hex: 0xB9C7D2), topLight: SKColor(hex: 0xD6E2EA),
+        foliage: SKColor(hex: 0x2A5248), accent: SKColor(hex: 0xF5B041),
+        ambient: SKColor(hex: 0x0B2238, alpha: 0.22), night: true, ridgeTrees: false)
+
+    /// Dry gold under a hot sky, with the dark green of the cork oaks.
+    static let corkPlainsDay = WorldTheme(
+        skyTop: SKColor(hex: 0x6FB1E0), skyBottom: SKColor(hex: 0xFBE7B0),
+        orb: SKColor(hex: 0xFFF7D0), orbGlow: SKColor(hex: 0xFFC860),
+        hills: [SKColor(hex: 0xF3DFA6), SKColor(hex: 0xE4C278), SKColor(hex: 0xC99A4E), SKColor(hex: 0xA5762F)],
+        mist: SKColor(hex: 0xFFF3CF, alpha: 0.3),
+        earth: SKColor(hex: 0x8A5A32), earthShade: SKColor(hex: 0x6C4424),
+        top: SKColor(hex: 0xD9B45C), topLight: SKColor(hex: 0xF0D58A),
+        foliage: SKColor(hex: 0x4A6B3A), accent: SKColor(hex: 0xE8702A),
+        ambient: SKColor(hex: 0xFFFFFF, alpha: 0), night: false)
+
+    static let corkPlainsNight = WorldTheme(
+        skyTop: SKColor(hex: 0x120F2B), skyBottom: SKColor(hex: 0x4A3550),
+        orb: SKColor(hex: 0xF4F1DE), orbGlow: SKColor(hex: 0xD8A878),
+        hills: [SKColor(hex: 0x4A3A4A), SKColor(hex: 0x3C2E3C), SKColor(hex: 0x2E222E), SKColor(hex: 0x201820)],
+        mist: SKColor(hex: 0xE0B890, alpha: 0.14),
+        earth: SKColor(hex: 0x3E2C24), earthShade: SKColor(hex: 0x2C1E18),
+        top: SKColor(hex: 0x6E5A34), topLight: SKColor(hex: 0x94793F),
+        foliage: SKColor(hex: 0x24382A), accent: SKColor(hex: 0xF5B041),
+        ambient: SKColor(hex: 0x1C1230, alpha: 0.22), night: true)
+
+    /// Sea blue and the grey of wet rock.
+    static let coastDay = WorldTheme(
+        skyTop: SKColor(hex: 0x4E9FD6), skyBottom: SKColor(hex: 0xD8F0F2),
+        orb: SKColor(hex: 0xFFFBE6), orbGlow: SKColor(hex: 0xFFE7A0),
+        hills: [SKColor(hex: 0xBFE0EA), SKColor(hex: 0x8FC0D4), SKColor(hex: 0x5E97B5), SKColor(hex: 0x3E6E8E)],
+        mist: SKColor(hex: 0xFFFFFF, alpha: 0.4),
+        earth: SKColor(hex: 0xE3C690), earthShade: SKColor(hex: 0xC9A96F),
+        top: SKColor(hex: 0xF0D9A8), topLight: SKColor(hex: 0xFBEBC8),
+        foliage: SKColor(hex: 0x3E7461), accent: SKColor(hex: 0xE8702A),
+        ambient: SKColor(hex: 0xFFFFFF, alpha: 0), night: false, ridgeTrees: false)
+
+    static let coastNight = WorldTheme(
+        skyTop: SKColor(hex: 0x060D24), skyBottom: SKColor(hex: 0x1B3558),
+        orb: SKColor(hex: 0xF4F1DE), orbGlow: SKColor(hex: 0x86B0E0),
+        hills: [SKColor(hex: 0x24456A), SKColor(hex: 0x1C3856), SKColor(hex: 0x152B43), SKColor(hex: 0x0E1E30)],
+        mist: SKColor(hex: 0x9FC0E6, alpha: 0.2),
+        earth: SKColor(hex: 0x6E6657), earthShade: SKColor(hex: 0x534D42),
+        top: SKColor(hex: 0x8C8470), topLight: SKColor(hex: 0xA89F88),
+        foliage: SKColor(hex: 0x1B3F3A), accent: SKColor(hex: 0xF5B041),
+        ambient: SKColor(hex: 0x0C1638, alpha: 0.22), night: true, ridgeTrees: false)
+
+    /// Above the clouds at the end of the day: violet sky, banks of cloud and warm brass.
+    static let lanternDay = WorldTheme(
+        skyTop: SKColor(hex: 0x5A4E9C), skyBottom: SKColor(hex: 0xFFC9A0),
+        orb: SKColor(hex: 0xFFF1C8), orbGlow: SKColor(hex: 0xFF9E6A),
+        hills: [SKColor(hex: 0xFBE3D6), SKColor(hex: 0xF2C8C2), SKColor(hex: 0xD9A6BC), SKColor(hex: 0xB286B0)],
+        mist: SKColor(hex: 0xFFF0E6, alpha: 0.42),
+        earth: SKColor(hex: 0xB58A3C), earthShade: SKColor(hex: 0x8E6A2A),
+        top: SKColor(hex: 0xD9B45C), topLight: SKColor(hex: 0xF0D58A),
+        foliage: SKColor(hex: 0x6A5A8C), accent: SKColor(hex: 0xF5B041),
+        ambient: SKColor(hex: 0xFFFFFF, alpha: 0), night: false, ridgeTrees: false)
+
+    static let lanternNight = WorldTheme(
+        skyTop: SKColor(hex: 0x07061C), skyBottom: SKColor(hex: 0x33265C),
+        orb: SKColor(hex: 0xF4F1DE), orbGlow: SKColor(hex: 0xC8A0F0),
+        hills: [SKColor(hex: 0x3A3268), SKColor(hex: 0x2E2854), SKColor(hex: 0x231E42), SKColor(hex: 0x181430)],
+        mist: SKColor(hex: 0xC0B0F0, alpha: 0.18),
+        earth: SKColor(hex: 0x6A5424), earthShade: SKColor(hex: 0x4E3D1A),
+        top: SKColor(hex: 0x8E7434), topLight: SKColor(hex: 0xB89848),
+        foliage: SKColor(hex: 0x2E2850), accent: SKColor(hex: 0xF5B041),
+        ambient: SKColor(hex: 0x140C34, alpha: 0.22), night: true, ridgeTrees: false)
 
     static let mistyRidgeNight = WorldTheme(
         skyTop: SKColor(hex: 0x0B1026), skyBottom: SKColor(hex: 0x2B3A5C),

@@ -141,6 +141,8 @@ struct LevelData: Codable, Hashable {
     var guide: [Vec2] = []
     var sparkGuides: [[Vec2]] = []
     var boss: String?
+    /// A wave rolls in behind Pico for the whole level; being caught sends him back to the checkpoint.
+    var tide = false
     /// Centre of the showdown machine when it rests.
     var bossHome = Vec2.zero
 }

@@ -16,6 +16,18 @@ enum LevelCatalog {
         LevelInfo(id: "tiles-1", world: 2, index: 0, make: TileworkQuarter.level1),
         LevelInfo(id: "tiles-2", world: 2, index: 1, make: TileworkQuarter.level2),
         LevelInfo(id: "tiles-3", world: 2, index: 2, make: TileworkQuarter.level3),
+        LevelInfo(id: "salt-1", world: 3, index: 0, make: GlassSaltpans.level1),
+        LevelInfo(id: "salt-2", world: 3, index: 1, make: GlassSaltpans.level2),
+        LevelInfo(id: "salt-3", world: 3, index: 2, make: GlassSaltpans.level3),
+        LevelInfo(id: "cork-1", world: 4, index: 0, make: CorkPlains.level1),
+        LevelInfo(id: "cork-2", world: 4, index: 1, make: CorkPlains.level2),
+        LevelInfo(id: "cork-3", world: 4, index: 2, make: CorkPlains.level3),
+        LevelInfo(id: "coast-1", world: 5, index: 0, make: GiantsCoast.level1),
+        LevelInfo(id: "coast-2", world: 5, index: 1, make: GiantsCoast.level2),
+        LevelInfo(id: "coast-3", world: 5, index: 2, make: GiantsCoast.level3),
+        LevelInfo(id: "lantern-1", world: 6, index: 0, make: GreatLantern.level1),
+        LevelInfo(id: "lantern-2", world: 6, index: 1, make: GreatLantern.level2),
+        LevelInfo(id: "lantern-3", world: 6, index: 2, make: GreatLantern.level3),
     ]
 
     private static var cache: [String: LevelData] = [:]
