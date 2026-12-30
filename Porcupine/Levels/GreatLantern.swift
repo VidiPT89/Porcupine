@@ -37,6 +37,8 @@ enum GreatLantern {
         var b = LevelBuilder(id: "lantern-2", world: 6, index: 1, material: .brass)
         b.flat(380)
         b.chestnutsOnGround(from: 200, to: 360)
+        // A coal from the lamp room: for a while, contraptions cannot touch Pico.
+        b.power(.ember, at: Vec2(300, b.y + 40))
         // Glass steps going up, each one a little slippery.
         for k in 0..<3 {
             b.ease(280, 110)

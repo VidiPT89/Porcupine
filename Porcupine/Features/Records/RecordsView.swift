@@ -30,6 +30,7 @@ struct RecordsView: View {
                                          brand, note: r.medal == .none ? nil : Texts.medalName(r.medal, app.language))
                                 }
                                 line(app.t(.endlessRun), app.t(.metres, Int(save.stats.endlessBest)), brand)
+                                line(app.t(.showdownRush), save.stats.rushBest > 0 ? Scoring.timeText(save.stats.rushBest) : app.t(.noTime), brand)
                                 line(app.t(.statStreak), "\(save.daily.bestStreak)", brand)
                             }
                             Card(title: app.t(.statPlayTime), icon: "chart.bar.fill") {

@@ -555,7 +555,6 @@ extension GameWorld {
         } else if player.gripTimer <= 0 || input.down {
             player.gripTimer = 0
             player.vel = player.gripNormal * 40
-            emit(.gripRelease)
         }
     }
 }

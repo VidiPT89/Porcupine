@@ -85,7 +85,6 @@ enum GameEvent: Equatable {
     case hookAttach(Vec2)
     case hookRelease
     case grip
-    case gripRelease
     case wallJump
     case burst(Vec2)
     case burstDenied

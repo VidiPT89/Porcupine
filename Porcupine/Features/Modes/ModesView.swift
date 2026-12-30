@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Everything that is not the Adventure: Time Trial, Trail of the Day, Endless Run and Training.
+/// Everything that is not the Adventure: Time Trial, Trail of the Day, Endless Run, Showdown Rush and Training.
 struct ModesView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
@@ -58,6 +58,16 @@ struct ModesView: View {
                                 stat("\(app.t(.bestDistance)): \(app.t(.metres, Int(app.save.stats.endlessBest)))", brand)
                                 Spacer()
                                 play("modes.endless") { app.go(.game(.endless)) }
+                            }
+                        }
+                        Card(title: app.t(.showdownRush), icon: "bolt.fill") {
+                            hint(app.t(app.save.rushUnlocked ? .rushHint : .rushLocked), brand)
+                            if app.save.rushUnlocked {
+                                HStack {
+                                    stat("\(app.t(.rushBest)): \(app.save.stats.rushBest > 0 ? Scoring.timeText(app.save.stats.rushBest) : app.t(.noTime))", brand)
+                                    Spacer()
+                                    play("modes.rush") { app.startRush() }
+                                }
                             }
                         }
                         Card(title: app.t(.training), icon: "figure.run") {

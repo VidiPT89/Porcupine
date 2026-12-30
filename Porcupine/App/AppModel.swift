@@ -8,6 +8,8 @@ enum RunMode: Hashable {
     case daily(DayKey)
     case endless
     case training
+    /// One showdown of the Showdown Rush, counted from zero.
+    case rush(Int)
 }
 
 /// An Adventure run that was cut short when the app closed, kept as the inputs played so far.
@@ -89,6 +91,10 @@ final class AppModel {
         }
         save.normaliseCosmetics()
         #if DEBUG
+        // Marks the whole Adventure as finished, for checking what opens at the end of it.
+        if arguments.contains("-allDone") {
+            for info in LevelCatalog.levels { save.levels[info.id, default: LevelRecord()].completed = true }
+        }
         // Opens straight on a screen, for checking layouts: -route home | map | settings | game:<level id>.
         if let i = arguments.firstIndex(of: "-route"), i + 1 < arguments.count {
             let value = arguments[i + 1]
@@ -100,6 +106,7 @@ final class AppModel {
             else if value == "daily" { route = .game(.daily(DayKey(date: Date()))) }
             else if value == "endless" { route = .game(.endless) }
             else if value == "training" { route = .game(.training) }
+            else if value.hasPrefix("rush:") { route = .game(.rush(Int(value.dropFirst(5)) ?? 0)) }
             else if value == "continue", let run = suspended { resumeRequested = true; route = .game(.adventure(run.levelID)) }
             else if value.hasPrefix("story:") { route = .story(String(value.dropFirst(6))) }
             else if value.hasPrefix("game:") { route = .game(.adventure(String(value.dropFirst(5)))) }
@@ -220,6 +227,32 @@ final class AppModel {
         save.stats.runs += 1
         save.stats.bestFlow = max(save.stats.bestFlow, result.bestFlow)
         freshAchievements = save.collectAchievements()
+        persist()
+        return best
+    }
+
+    // MARK: Showdown Rush
+
+    /// Time and assists added up over the showdowns already won in the rush being played.
+    @ObservationIgnored var rushTime = 0.0
+    @ObservationIgnored var rushAssisted = false
+
+    func startRush() {
+        rushTime = 0
+        rushAssisted = false
+        go(.game(.rush(0)))
+    }
+
+    /// Adds a showdown won to the rush. Returns true when it was the last one and beat the best total.
+    func recordRushStage(_ result: RunResult, last: Bool) -> Bool {
+        rushTime += result.time
+        rushAssisted = rushAssisted || result.assisted
+        save.stats.chestnuts += result.chestnuts
+        save.stats.playTime += result.time
+        save.stats.bestFlow = max(save.stats.bestFlow, result.bestFlow)
+        var best = false
+        if last { best = save.completeRush(time: rushTime, assisted: rushAssisted) }
+        freshAchievements = last ? save.collectAchievements() : []
         persist()
         return best
     }

@@ -150,7 +150,6 @@ struct GameWorld {
     var flowLevel: Int { min(4, Int(flow) + 1) }
     /// Progress inside the current flow level, 0..<1.
     var flowFraction: Double { flowLevel == 4 ? min(1, flow - 3) : flow - flow.rounded(.down) }
-    var sparksFound: Int { sparkTaken.filter { $0 }.count }
 
     init(runtime: LevelRuntime, options: RunOptions = RunOptions(), seed: UInt64 = 1) {
         self.runtime = runtime
@@ -249,6 +248,11 @@ struct GameWorld {
     /// The wave of a tide level. It never ends the run: it washes Pico back to the last checkpoint.
     private mutating func stepTide() {
         guard !finished else { return }
+        // The wave waits until Pico has set off, so nobody is caught reading the screen.
+        if farthestX < level.start.x + 200 {
+            chaserX = player.pos.x - Tuning.tideLead
+            return
+        }
         chaserX = max(chaserX + Tuning.tideSpeed * Tuning.dt, player.pos.x - Tuning.tideLead)
         // It stops short of a showdown, which is trouble enough.
         if let b = boss, !b.defeated { chaserX = min(chaserX, b.home.x - b.spec.arenaWidth - 200) }

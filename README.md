@@ -18,12 +18,14 @@
 - ✅ Momentum you can feel: slopes, curves and full loops, where going down gives speed and going up costs it
 - ✅ Pico's own moves: roll, charged dash, wall grip, quill hook and quill burst
 - ✅ Quills are both health and power: five on Pico's back, regrown by collecting chestnuts, with no lives and no game over
-- ✅ Two worlds and six handmade levels inspired by Portuguese landscapes, each world ending in a showdown
+- ✅ Six worlds and eighteen handmade levels inspired by Portuguese landscapes, each world ending in a showdown
+- ✅ Every world has its own trick: slippery salt and glass, cork walls to grip, rising hot air, a wave that chases you
 - ✅ More than one way through every level, with three hidden sparks to find
 - ✅ Flow: chain moves without stopping and the music, the colours and Pico's trail grow with you
 - ✅ Time Trial against your own ghost, with four medals per level
 - ✅ Trail of the Day: one seeded level per calendar day, the same on every device, with a streak of days
 - ✅ Endless Run, with a storm on your heels, and a Training room
+- ✅ Showdown Rush: all six showdowns in a row against the clock, opened by finishing the Adventure
 - ✅ Scarves, trails and quill styles to unlock, records and achievements; cosmetics never change the physics
 - ✅ Touch controls you can resize and move, left-handed and one-touch modes, game controllers and iPad keyboards
 - ✅ Continue an Adventure run that was interrupted when the app closed

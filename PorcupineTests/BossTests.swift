@@ -136,3 +136,42 @@ final class OneTouchTests: XCTestCase {
         }
     }
 }
+
+final class RushTests: XCTestCase {
+    func testEveryShowdownOfTheRushCanBeWon() {
+        XCTAssertEqual(BossSpec.kinds.count, 6)
+        for stage in BossSpec.kinds.indices {
+            let level = Pieces.rushLevel(stage)
+            XCTAssertEqual(level.boss, BossSpec.kinds[stage])
+            XCTAssertEqual(level.world, stage + 1)
+            var solver = LevelSolver()
+            solver.quick = true
+            XCTAssertNotNil(solver.solve(level, goal: .gate), "showdown \(stage) of the rush cannot be won: \(LevelSolver.lastFailure)")
+        }
+    }
+
+    func testTheRushRecordsTheBestTotalAndOpensAfterTheAdventure() {
+        var save = SaveGame()
+        XCTAssertFalse(save.rushUnlocked)
+        for info in LevelCatalog.levels { save.levels[info.id, default: LevelRecord()].completed = true }
+        XCTAssertTrue(save.rushUnlocked)
+        XCTAssertFalse(save.completeRush(time: 200, assisted: false), "the first total is not a record beaten")
+        XCTAssertFalse(save.completeRush(time: 150, assisted: true), "assisted totals are not recorded")
+        XCTAssertEqual(save.stats.rushBest, 200)
+        XCTAssertTrue(save.completeRush(time: 180, assisted: false))
+        XCTAssertFalse(save.completeRush(time: 190, assisted: false))
+        XCTAssertEqual(save.stats.rushBest, 180)
+    }
+
+    func testEveryShowdownHasANameAndEveryWorldEndsInOne() {
+        for kind in BossSpec.kinds {
+            XCTAssertNotNil(BossSpec.spec(kind))
+            XCTAssertFalse(Texts.bossName(kind, .pt).isEmpty)
+            XCTAssertFalse(Texts.bossName(kind, .en).isEmpty)
+        }
+        for world in 1...6 {
+            let last = LevelCatalog.levels(inWorld: world).last
+            XCTAssertEqual(last.flatMap { LevelCatalog.level($0.id)?.boss }, BossSpec.kinds[world - 1])
+        }
+    }
+}

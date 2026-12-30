@@ -73,34 +73,34 @@ enum Collection {
     static let scarves: [CollectionItem] = [
         CollectionItem(name: .scarf0, requirement: .free, colour: 0xE8702A, shade: 0xC2541A),
         CollectionItem(name: .scarf1, requirement: .anyLevel, colour: 0x2E86C1, shade: 0x1F618D),
-        CollectionItem(name: .scarf2, requirement: .lumes(3), colour: 0x5FA05A, shade: 0x3E7461),
-        CollectionItem(name: .scarf3, requirement: .lumes(5), colour: 0xD64545, shade: 0xA93232),
-        CollectionItem(name: .scarf4, requirement: .lumes(7), colour: 0xF2C94C, shade: 0xC99A1E),
-        CollectionItem(name: .scarf5, requirement: .lumes(9), colour: 0xF7F3EA, shade: 0xCFC7B5),
-        CollectionItem(name: .scarf6, requirement: .sparks(3), colour: 0x8E5BB5, shade: 0x6B3F90),
-        CollectionItem(name: .scarf7, requirement: .sparks(6), colour: 0x3F74B5, shade: 0x2A5289),
-        CollectionItem(name: .scarf8, requirement: .sparks(9), colour: 0xF28BA8, shade: 0xC9637F),
-        CollectionItem(name: .scarf9, requirement: .chestnuts(500), colour: 0xB98A5E, shade: 0x96693F),
+        CollectionItem(name: .scarf2, requirement: .lumes(6), colour: 0x5FA05A, shade: 0x3E7461),
+        CollectionItem(name: .scarf3, requirement: .lumes(12), colour: 0xD64545, shade: 0xA93232),
+        CollectionItem(name: .scarf4, requirement: .lumes(20), colour: 0xF2C94C, shade: 0xC99A1E),
+        CollectionItem(name: .scarf5, requirement: .lumes(30), colour: 0xF7F3EA, shade: 0xCFC7B5),
+        CollectionItem(name: .scarf6, requirement: .sparks(6), colour: 0x8E5BB5, shade: 0x6B3F90),
+        CollectionItem(name: .scarf7, requirement: .sparks(15), colour: 0x3F74B5, shade: 0x2A5289),
+        CollectionItem(name: .scarf8, requirement: .sparks(27), colour: 0xF28BA8, shade: 0xC9637F),
+        CollectionItem(name: .scarf9, requirement: .chestnuts(1000), colour: 0xB98A5E, shade: 0x96693F),
         CollectionItem(name: .scarf10, requirement: .streak(3), colour: 0x3A3331, shade: 0x1F1A19),
-        CollectionItem(name: .scarf11, requirement: .level("ridge-3"), colour: 0xD9B45C, shade: 0xB58A3C),
+        CollectionItem(name: .scarf11, requirement: .level("lantern-3"), colour: 0xD9B45C, shade: 0xB58A3C),
     ]
 
     static let trails: [CollectionItem] = [
         CollectionItem(name: .trail0, requirement: .free, colour: 0xF5B041),
-        CollectionItem(name: .trail1, requirement: .lumes(2), colour: 0xFF6B3D),
-        CollectionItem(name: .trail2, requirement: .lumes(4), colour: 0xCFE8F0),
-        CollectionItem(name: .trail3, requirement: .lumes(6), colour: 0x9CCB6B),
+        CollectionItem(name: .trail1, requirement: .lumes(4), colour: 0xFF6B3D),
+        CollectionItem(name: .trail2, requirement: .lumes(10), colour: 0xCFE8F0),
+        CollectionItem(name: .trail3, requirement: .lumes(18), colour: 0x9CCB6B),
         CollectionItem(name: .trail4, requirement: .flow(4), colour: 0xB48CFF),
         CollectionItem(name: .trail5, requirement: .endless(300), colour: 0x59C3D9),
-        CollectionItem(name: .trail6, requirement: .chestnuts(1000), colour: 0xC98B4A),
+        CollectionItem(name: .trail6, requirement: .chestnuts(2500), colour: 0xC98B4A),
         CollectionItem(name: .trail7, requirement: .medal(.gold), colour: 0xFFE27A),
     ]
 
     static let quills: [CollectionItem] = [
         CollectionItem(name: .quills0, requirement: .free),
-        CollectionItem(name: .quills1, requirement: .lumes(3)),
-        CollectionItem(name: .quills2, requirement: .contraptions(25)),
-        CollectionItem(name: .quills3, requirement: .lumes(8)),
+        CollectionItem(name: .quills1, requirement: .lumes(8)),
+        CollectionItem(name: .quills2, requirement: .contraptions(40)),
+        CollectionItem(name: .quills3, requirement: .lumes(24)),
         CollectionItem(name: .quills4, requirement: .endless(1000)),
         CollectionItem(name: .quills5, requirement: .medal(.amber)),
     ]
@@ -117,11 +117,11 @@ enum Achievements {
         Achievement(id: "first-level", name: .ach1, requirement: .anyLevel),
         Achievement(id: "kettle", name: .ach2, requirement: .level("ridge-3")),
         Achievement(id: "all-sparks", name: .ach3, requirement: .allSparksInALevel),
-        Achievement(id: "sparks-9", name: .ach4, requirement: .sparks(9)),
+        Achievement(id: "sparks-27", name: .ach4, requirement: .sparks(27)),
         Achievement(id: "three-lumes", name: .ach5, requirement: .threeLumesInALevel),
         Achievement(id: "lumes-9", name: .ach6, requirement: .lumes(9)),
         Achievement(id: "chestnuts-500", name: .ach7, requirement: .chestnuts(500)),
-        Achievement(id: "chestnuts-2500", name: .ach8, requirement: .chestnuts(2500)),
+        Achievement(id: "adventure", name: .ach8, requirement: .level("lantern-3")),
         Achievement(id: "aurora", name: .ach9, requirement: .flow(4)),
         Achievement(id: "clean-run", name: .ach10, requirement: .cleanRun),
         Achievement(id: "contraptions-25", name: .ach11, requirement: .contraptions(25)),
@@ -155,6 +155,19 @@ extension SaveGame {
         if trail < 0 || trail >= Collection.trails.count || !Collection.trails[trail].requirement.isMet(self) { trail = 0 }
         if quillStyle < 0 || quillStyle >= Collection.quills.count || !Collection.quills[quillStyle].requirement.isMet(self) { quillStyle = 0 }
     }
+
+    /// Counts a finished Showdown Rush. Returns true when an earlier total was beaten.
+    @discardableResult
+    mutating func completeRush(time: Double, assisted: Bool) -> Bool {
+        stats.runs += 1
+        guard !assisted, time > 0 else { return false }
+        let beaten = stats.rushBest > 0 && time < stats.rushBest
+        if stats.rushBest == 0 || time < stats.rushBest { stats.rushBest = time }
+        return beaten
+    }
+
+    /// The Showdown Rush opens when every level of the Adventure has been finished.
+    var rushUnlocked: Bool { LevelCatalog.levels.allSatisfy { record($0.id).completed } }
 
     /// Counts a finished Trail of the Day. The streak grows when the day before was also done.
     /// Returns true when an earlier time of the same day was beaten.

@@ -81,7 +81,7 @@ struct PlatformData: Codable, Hashable {
 }
 
 enum HazardKind: String, Codable {
-    case thorns, steam, saw
+    case thorns, steam
 }
 
 struct HazardData: Codable, Hashable {
@@ -104,12 +104,6 @@ struct ZoneData: Codable, Hashable {
     var vector: Vec2 = .zero
 }
 
-/// Purely decorative prop. Never affects the simulation.
-struct DecorData: Codable, Hashable {
-    var kind: String
-    var position: Vec2
-    var scale: Double = 1
-}
 
 struct LevelData: Codable, Hashable {
     var id: String
@@ -130,15 +124,12 @@ struct LevelData: Codable, Hashable {
     var platforms: [PlatformData] = []
     var hazards: [HazardData] = []
     var zones: [ZoneData] = []
-    var decor: [DecorData] = []
     var bounds = Rect(minX: 0, minY: -400, maxX: 1000, maxY: 600)
     /// Falling below this height sends Pico back to the last checkpoint.
     var killY: Double = -400
     /// Target time in seconds for the third Lume, and the four medal times.
     var parTime: Double = 90
     var medalTimes: [Double] = [150, 120, 100, 85]
-    /// Waypoints along the main route and towards each spark, used by the validator.
-    var guide: [Vec2] = []
     var sparkGuides: [[Vec2]] = []
     var boss: String?
     /// A wave rolls in behind Pico for the whole level; being caught sends him back to the checkpoint.

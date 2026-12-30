@@ -93,6 +93,7 @@ final class GameSession: GameSceneDelegate {
         case .enemyAlert: audio.play(.enemyAlert, volume: 0.7)
         case .enemyDefeated: audio.play(.enemyDefeated); haptics.play(.hit)
         case .bossHit, .bossDefeated: audio.play(.enemyDefeated); haptics.play(.hit)
+        case .bossPhase: audio.play(.enemyAlert); haptics.play(.hit)
         default: break
         }
     }
@@ -162,6 +163,7 @@ struct GameView: View {
         case .daily(let day): return TrailBuilder.daily(day)
         case .endless: return TrailBuilder.endless(seed: UInt64.random(in: 1...UInt64.max))
         case .training: return TrainingRoom.make()
+        case .rush(let stage): return Pieces.rushLevel(stage)
         }
     }
 
@@ -191,7 +193,8 @@ struct GameView: View {
                         .foregroundStyle(brand.text)
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .background(brand.surface.opacity(0.78), in: Capsule())
-                        .padding(.top, 60)
+                        // In the Showdown Rush the health bar of the showdown sits where the note would go.
+                        .padding(.top, isRush ? 112 : 60)
                     Spacer()
                 }
                 .allowsHitTesting(false)
@@ -260,8 +263,14 @@ struct GameView: View {
     }
 
     /// Distance in the Endless Run, or the gap to the ghost for a moment after a checkpoint.
+    private var isRush: Bool {
+        if case .rush = mode { return true }
+        return false
+    }
+
     private var runNote: String? {
         if isEndless { return app.t(.metres, session.metres) }
+        if case .rush(let stage) = mode { return app.t(.rushStage, stage + 1, BossSpec.kinds.count) }
         if let gap = session.split {
             return app.t(gap <= 0 ? .aheadOfGhost : .behindGhost, Texts.seconds(gap, app.language))
         }
@@ -347,6 +356,16 @@ struct GameView: View {
     private func restart() {
         app.click()
         session.abandoned = true
+        // Restarting the Showdown Rush starts the whole challenge again, or its clock would mean nothing.
+        if case .rush(let stage) = mode {
+            if stage > 0 {
+                AudioEngine.shared.setDucked(false)
+                app.startRush()
+                return
+            }
+            app.rushTime = 0
+            app.rushAssisted = false
+        }
         session = GameSession()
         AudioEngine.shared.setDucked(false)
         AudioEngine.shared.setFlow(1)
@@ -372,7 +391,7 @@ struct GameView: View {
         guard let level, session.result == nil, !session.ending else { return }
         session.ending = true
         if case .adventure = mode { app.suspend(nil) }
-        let result = RunResult(world: scene.world, assisted: session.assisted || app.prefs.assisted || scene.world.options.invincible)
+        var result = RunResult(world: scene.world, assisted: session.assisted || app.prefs.assisted || scene.world.options.invincible)
         let current = session
         var outcome = RunOutcome()
         var newBest = false
@@ -390,6 +409,21 @@ struct GameView: View {
             newBest = app.recordEndless(result, distance: scene.world.distance)
         case .training:
             app.freshAchievements = []
+        case .rush(let stage):
+            let last = stage + 1 >= BossSpec.kinds.count
+            newBest = app.recordRushStage(result, last: last)
+            guard last else {
+                // Straight on to the next showdown, with no card in between.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                    guard !current.abandoned else { return }
+                    current.abandoned = true
+                    app.go(.game(.rush(stage + 1)))
+                }
+                return
+            }
+            // The card of the last showdown shows the whole challenge.
+            result.time = app.rushTime
+            result.assisted = app.rushAssisted
         }
         let distance = scene.world.distance
         // Let Pico cross the gate and the fanfare play before the numbers come up.
@@ -422,7 +456,7 @@ struct GameView: View {
         switch mode {
         case .adventure(let id): app.leaveAdventure(id, to: .map)
         case .daily: app.go(.home)
-        case .timeTrial, .endless, .training: app.go(.modes)
+        case .timeTrial, .endless, .training, .rush: app.go(.modes)
         }
     }
 

@@ -43,6 +43,7 @@ struct ResultView: View {
     private var title: String {
         switch mode {
         case .daily: return app.t(.dailyDone)
+        case .rush: return app.t(.rushDone)
         case .endless: return app.t(distance < Double(level.goal.x - level.start.x) / Tuning.tile - 10 ? .caughtTitle : .runOver)
         default: return app.t(.levelComplete)
         }
@@ -78,6 +79,8 @@ struct ResultView: View {
                         }
                         if case .daily = mode {
                             row(app.t(.streakNow), "\(app.save.dailyStreak(today: app.today))", brand)
+                        } else if case .rush = mode {
+                            row(app.t(.rushBest), app.save.stats.rushBest > 0 ? Scoring.timeText(app.save.stats.rushBest) : app.t(.noTime), brand)
                         } else if mode != .endless {
                             row(app.t(.score), brand) { "\(Int((Double(result.score) * $0).rounded()))" }
                         }

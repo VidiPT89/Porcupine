@@ -119,6 +119,17 @@ enum Pieces {
         b.chestnutsOnGround(from: b.x - 620, to: b.x - 60, spacing: 54)
     }
 
+    /// One stage of the Showdown Rush: a short run-in and the showdown of that world, nothing else.
+    static func rushLevel(_ stage: Int) -> LevelData {
+        let materials: [Material] = [.grass, .tile, .salt, .grass, .sand, .brass]
+        let index = min(max(0, stage), BossSpec.kinds.count - 1)
+        var b = LevelBuilder(id: "rush-\(index)", world: index + 1, index: 0, material: materials[index])
+        b.flat(520)
+        b.chestnutsOnGround(from: 220, to: 500)
+        arena(&b, boss: BossSpec.kinds[index])
+        return b.finish(parTime: 40)
+    }
+
     /// The floor of a showdown: long and level, with room to jump whatever charges across it.
     static func arena(_ b: inout LevelBuilder, boss: String) {
         b.ease(260, -60)
