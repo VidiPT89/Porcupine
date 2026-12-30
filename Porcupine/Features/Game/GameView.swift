@@ -154,9 +154,9 @@ struct GameView: View {
     @State private var level: LevelData?
     @State private var ghost: Ghost?
     @State private var generation = 0
+    @State private var showMoves = false
     #if DEBUG
     @State private var showTuning = false
-    @State private var showMoves = false
     #endif
 
     private var isEndless: Bool { mode == .endless }
