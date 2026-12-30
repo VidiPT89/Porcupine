@@ -72,6 +72,8 @@ final class AppModel {
             ghosts = GhostStore(directory: temp)
             var p = Preferences(language: arguments.contains("-pt") ? .pt : .en)
             p.musicVolume = 0
+            // The moves are shown before the first level; tests ask for them when they want them.
+            p.seenMoves = !arguments.contains("-showMoves")
             p.effectsVolume = 0
             prefs = p
             route = arguments.contains("-showSplash") ? .splash : .home

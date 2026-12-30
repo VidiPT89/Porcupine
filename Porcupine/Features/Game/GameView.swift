@@ -156,6 +156,7 @@ struct GameView: View {
     @State private var generation = 0
     #if DEBUG
     @State private var showTuning = false
+    @State private var showMoves = false
     #endif
 
     private var isEndless: Bool { mode == .endless }
@@ -186,6 +187,7 @@ struct GameView: View {
             }
             HUDView(session: session, brand: brand, showTimer: app.prefs.showTimer) { pause() }
             titleBanner(brand).zIndex(2)
+            movesCard.zIndex(6)
                 .zIndex(2)
                 .opacity(session.result == nil ? 1 : 0)
                 .accessibilityHidden(session.result != nil)
@@ -274,6 +276,21 @@ struct GameView: View {
         return false
     }
 
+    /// Closing the card of moves goes back to the pause menu, or to the run if it opened by itself.
+    private func closeMoves() {
+        let first = !app.prefs.seenMoves
+        app.prefs.seenMoves = true
+        withAnimation(.easeOut(duration: 0.2)) { showMoves = false }
+        if first { resume() }
+    }
+
+    @ViewBuilder
+    private var movesCard: some View {
+        if showMoves {
+            MovesView { closeMoves() }.transition(.opacity)
+        }
+    }
+
     @ViewBuilder
     private func titleBanner(_ brand: Brand) -> some View {
         if session.result == nil, !session.paused, let title = titleCard {
@@ -349,6 +366,11 @@ struct GameView: View {
         wire()
         generation += 1
         titleToken += 1
+        // The very first run opens on the card of moves, with the game waiting behind it.
+        if !app.prefs.seenMoves, case .adventure = mode {
+            pause()
+            showMoves = true
+        }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-warp") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { s.debugWarpToGoal(felled: ProcessInfo.processInfo.arguments.contains("-felled")) }
@@ -517,8 +539,11 @@ struct GameView: View {
                         .foregroundStyle(brand.text)
                         .accessibilityAddTraits(.isHeader)
                     BigButton(title: app.t(.resume), icon: "play.fill", kind: .primary, identifier: "pause.resume") { resume() }
-                    BigButton(title: app.t(.restart), icon: "arrow.counterclockwise", identifier: "pause.restart") { restart() }
-                    BigButton(title: app.t(.settings), icon: "gearshape.fill", identifier: "pause.settings") { app.showSettings = true }
+                    HStack(spacing: 10) {
+                        TileButton(title: app.t(.restart), icon: "arrow.counterclockwise", identifier: "pause.restart") { restart() }
+                        TileButton(title: app.t(.howToPlay), icon: "questionmark", identifier: "pause.moves") { showMoves = true }
+                        TileButton(title: app.t(.settings), icon: "gearshape.fill", identifier: "pause.settings") { app.showSettings = true }
+                    }
                     BigButton(title: exitTitle, icon: "xmark", identifier: "pause.exit") { leave() }
                     #if DEBUG
                     Button("Tuning") { showTuning = true }

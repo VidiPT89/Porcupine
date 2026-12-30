@@ -62,6 +62,10 @@ enum L: String, CaseIterable {
     // Achievements
     case ach1, ach2, ach3, ach4, ach5, ach6, ach7, ach8, ach9, ach10
     case ach11, ach12, ach13, ach14, ach15, ach16, ach17, ach18, ach19, ach20
+    // How to play
+    case howToPlay, gotIt
+    case moveRun, moveRunHint, moveJump, moveJumpHint, moveRoll, moveRollHint
+    case moveDash, moveDashHint, moveClimb, moveClimbHint, moveQuill, moveQuillHint
 }
 
 enum Texts {
@@ -383,6 +387,20 @@ enum Texts {
         .ach18: "Uma semana a fio",
         .ach19: "Mais depressa do que o vento",
         .ach20: "Impossível de apanhar",
+        .howToPlay: "Como jogar",
+        .gotIt: "Entendido",
+        .moveRun: "Correr",
+        .moveRunHint: "Empurra o manípulo para a esquerda ou para a direita.",
+        .moveJump: "Saltar",
+        .moveJumpHint: "Toca no botão de salto. Mantém premido para saltar mais alto.",
+        .moveRoll: "Rolar",
+        .moveRollHint: "A correr, puxa o manípulo para baixo. A descer ganhas velocidade.",
+        .moveDash: "Arranque",
+        .moveDashHint: "Parado, mantém para baixo e toca no salto até três vezes. Larga para disparar.",
+        .moveClimb: "Trepar",
+        .moveClimbHint: "Salta contra madeira ou cortiça para te agarrares. Salta outra vez para passar à parede do outro lado.",
+        .moveQuill: "Espinhos",
+        .moveQuillHint: "No ar, o botão dos espinhos prende-te a uma argola ou solta um impulso que afasta as engenhocas.",
     ]
 
     static let en: [L: String] = [
@@ -641,5 +659,19 @@ enum Texts {
         .ach18: "A week running",
         .ach19: "Faster than the wind",
         .ach20: "Impossible to catch",
+        .howToPlay: "How to play",
+        .gotIt: "Got it",
+        .moveRun: "Run",
+        .moveRunHint: "Push the stick left or right.",
+        .moveJump: "Jump",
+        .moveJumpHint: "Tap the jump button. Hold it to jump higher.",
+        .moveRoll: "Roll",
+        .moveRollHint: "While running, pull the stick down. Downhill you gain speed.",
+        .moveDash: "Dash",
+        .moveDashHint: "Standing still, hold down and tap jump up to three times. Let go to shoot off.",
+        .moveClimb: "Climb",
+        .moveClimbHint: "Jump into wood or cork to grip it. Jump again to kick over to the wall on the other side.",
+        .moveQuill: "Quills",
+        .moveQuillHint: "In the air, the quill button hooks a ring or lets out a burst that knocks contraptions away.",
     ]
 }

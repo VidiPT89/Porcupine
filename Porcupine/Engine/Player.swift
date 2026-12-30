@@ -108,6 +108,15 @@ extension GameWorld {
             }
         }
 
+        if player.jumpBuffer > 0 && player.crouching && input.down {
+            // Curled up on the spot, each press of jump winds the dash one step tighter.
+            player.jumpBuffer = 0
+            let level = player.chargeLevel
+            if level < Tuning.dashChargeTimes.count {
+                player.charge = Tuning.dashChargeTimes[level]
+                emit(.dashCharge(level: level + 1))
+            }
+        }
         if player.jumpBuffer > 0 {
             player.jumpBuffer = 0
             player.crouching = false
@@ -124,6 +133,8 @@ extension GameWorld {
 
         // Positive when the surface climbs in the +t direction.
         let slope = t.y
+        // Inside a loop the climb costs little, so a full run on level ground is enough to go round.
+        let ease = terrain.segments[player.groundSegment].loop >= 0 ? Tuning.loopClimbEase : 1
         if player.curl == .roll {
             // Rolling friction only bites on near-level ground; on slopes and loops the incline decides.
             if n.y > Tuning.rollFrictionNormalY { gs = approach(gs, 0, Tuning.rollFriction * grip * dt) }
@@ -131,7 +142,7 @@ extension GameWorld {
                 gs = approach(gs, 0, Tuning.rollBrake * grip * dt)
             }
             let downhill = gs * slope < 0
-            gs -= (downhill ? Tuning.slopeRollDown : Tuning.slopeRollUp) * slope * dt
+            gs -= (downhill ? Tuning.slopeRollDown : Tuning.slopeRollUp * ease) * slope * dt
             gs = clamp(gs, -Tuning.maxRoll, Tuning.maxRoll)
             if abs(gs) > 1 { player.facing = gs > 0 ? 1 : -1 }
         } else if !player.crouching {
@@ -151,7 +162,7 @@ extension GameWorld {
                 } else if abs(slope) < 0.08 {
                     gs = approach(gs, dir * Tuning.maxRunFlat, Tuning.overspeedDrag * dt)
                 }
-                gs -= Tuning.slopeRun * slope * dt
+                gs -= Tuning.slopeRun * slope * dt * (gs * slope > 0 ? ease : 1)
             } else {
                 // Friction fades on steeper ground so Pico slides instead of creeping.
                 let fr = n.y > 0 ? Tuning.friction * grip * max(0, 1 - abs(slope) * 1.6) : 0
@@ -160,7 +171,7 @@ extension GameWorld {
                     gs = 0
                 } else {
                     gs = approach(gs, 0, fr * dt)
-                    gs -= Tuning.slopeRun * slope * dt
+                    gs -= Tuning.slopeRun * slope * dt * (gs * slope > 0 ? ease : 1)
                 }
             }
             gs = clamp(gs, -Tuning.maxRunDownhill, Tuning.maxRunDownhill)
@@ -208,7 +219,8 @@ extension GameWorld {
         let nt = floor.normal.right
         player.vel = nt * gs
 
-        if abs(gs) < Tuning.stickMinSpeed {
+        let stick = terrain.segments[floor.segment].loop >= 0 ? Tuning.loopStickSpeed : Tuning.stickMinSpeed
+        if abs(gs) < stick {
             if floor.normal.y < Tuning.overhangNormalY {
                 player.pos += floor.normal * 1.0
                 player.vel = nt * gs + floor.normal * 40
@@ -272,6 +284,7 @@ extension GameWorld {
         let dt = Tuning.dt
         player.airTime += dt
         player.coyote = max(0, player.coyote - dt)
+        if autoGrip(input) { return }
 
         let mx = player.controlLock > 0 ? 0 : input.moveX
         if mx != 0 {
@@ -402,20 +415,7 @@ extension GameWorld {
     /// Tries the quill moves in order: grip a wall, hook a ring, burst. Returns true when the press was used.
     private mutating func useQuill(pressed: Bool, buffered: Bool) -> Bool {
         if let wall = findGripWall(reach: Tuning.gripReach) {
-            player.gripTimer = Tuning.gripTime
-            player.coyote = 0
-            player.gripNormal = wall.normal
-            player.gripChain = terrain.segments[wall.segment].chain
-            player.pos = wall.point + wall.normal * Tuning.bodyRadius
-            player.vel = .zero
-            player.curl = .none
-            player.jumping = false
-            // His back is to the wall, quills dug in, looking where the wall jump will go.
-            player.facing = wall.normal.x > 0 ? 1 : -1
-            player.burstUsed = false
-            player.airJumpUsed = false
-            addFlow(0.1)
-            emit(.grip)
+            grip(wall)
             return true
         }
         guard buffered else { return false }
@@ -452,6 +452,45 @@ extension GameWorld {
         player.invulnerable = max(player.invulnerable, 0.3)
         emit(.burst(player.pos))
         burstEnemies(at: player.pos)
+        return true
+    }
+
+    private mutating func grip(_ wall: RayHit) {
+        player.gripTimer = Tuning.gripTime
+        player.coyote = 0
+        player.gripNormal = wall.normal
+        player.gripChain = terrain.segments[wall.segment].chain
+        player.pos = wall.point + wall.normal * Tuning.bodyRadius
+        player.vel = .zero
+        player.curl = .none
+        player.jumping = false
+        // His back is to the wall, quills dug in, looking where the wall jump will go.
+        player.facing = wall.normal.x > 0 ? 1 : -1
+        player.burstUsed = false
+        player.airJumpUsed = false
+        addFlow(0.1)
+        emit(.grip)
+    }
+
+    /// Flying into a wall that quills can hold is enough to grip it, so a shaft is climbed with the jump button alone.
+    private mutating func autoGrip(_ input: InputFrame) -> Bool {
+        guard player.airTime > Tuning.autoGripDelay, !input.down else { return false }
+        let side: Double
+        if abs(player.vel.x) > Tuning.autoGripSpeed { side = sign(player.vel.x) }
+        else if input.moveX != 0 { side = Double(input.moveX) }
+        else { return false }
+        let chain = player.gripChain
+        let hit = terrain.raycast(from: player.pos, dir: Vec2(side, 0), maxDistance: Tuning.bodyRadius + Tuning.autoGripReach, view: view) { s in
+            s.material.isGrippable && s.platform < 0 && abs(s.n.y) < 0.35 && s.chain != chain
+        }
+        guard let hit else { return false }
+        // Only a wall that goes on above him: a step or a low ledge is hopped over, not clung to.
+        let above = terrain.raycast(from: player.pos + Vec2(0, Tuning.autoGripHeadroom), dir: Vec2(side, 0),
+                                    maxDistance: Tuning.bodyRadius + Tuning.autoGripReach + 6, view: view) { s in
+            s.material.isGrippable && s.platform < 0 && abs(s.n.y) < 0.35 && s.chain != chain
+        }
+        guard above != nil else { return false }
+        grip(hit)
         return true
     }
 
@@ -547,7 +586,8 @@ extension GameWorld {
             let out = player.gripNormal.x >= 0 ? 1.0 : -1.0
             player.vel = Vec2(out * Tuning.wallJumpOut, Tuning.wallJumpUp)
             player.facing = out > 0 ? 1 : -1
-            player.jumping = true
+            // Always the full kick: a quick tap must climb as well as a long press.
+            player.jumping = false
             player.curl = .jump
             player.controlLock = 0.12
             addFlow(0.2)

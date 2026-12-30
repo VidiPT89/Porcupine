@@ -153,8 +153,9 @@ enum TrailChunks {
     static func trunk(_ b: inout LevelBuilder) {
         b.flat(260)
         let t = Vec2(b.x, b.y)
-        b.box(t + Vec2(0, 84), width: 40, height: 330, material: .wood)
-        b.box(t + Vec2(150, 84), width: 40, height: 216, material: .wood)
+        // Low enough that even a short hop reaches the wood, high enough to walk under.
+        b.box(t + Vec2(0, 60), width: 40, height: 354, material: .wood)
+        b.box(t + Vec2(150, 60), width: 40, height: 240, material: .wood)
         b.island(at: t + Vec2(190, 300), thickness: 40, material: .wood) { $0.flat(280) }
         b.chestnuts(from: t + Vec2(95, 100), count: 5, step: Vec2(0, 44))
         b.chestnuts(from: t + Vec2(230, 326), count: 7)

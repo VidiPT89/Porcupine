@@ -378,7 +378,7 @@ final class PicoNode: SKNode {
     private func updateBall(_ pose: PicoPose, dt: CGFloat, speed: CGFloat) {
         let along = pose.grounded ? pose.groundSpeed : pose.velocity.dx
         // Rolls like a wheel: forward speed turns it clockwise when moving right.
-        let spin = max(abs(along), 240) / 14 * (pose.facing >= 0 ? 1 : -1)
+        let spin = max(abs(along), 240 + CGFloat(pose.chargeLevel) * 260) / 14 * (pose.facing >= 0 ? 1 : -1)
         ballSpin.zRotation -= spin * dt * CGFloat(pose.facing >= 0 ? 1 : -1)
         let stretch = 1 + min(0.16, speed / 4000) + squash * 0.5
         ball.xScale = stretch

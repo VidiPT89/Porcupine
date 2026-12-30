@@ -134,6 +134,22 @@ final class PorcupineUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(kept).firstMatch.waitForExistence(timeout: 5), "the total of the rush was not kept")
     }
 
+    func testTheMovesAreShownBeforeTheFirstLevelAndFromThePauseMenu() {
+        app.launchArguments = ["-uiTesting", "-showMoves"]
+        startFirstLevel()
+        XCTAssertTrue(button("moves.close").waitForExistence(timeout: 5), "the first level opens on the card of moves")
+        button("moves.close").tap()
+        XCTAssertFalse(button("pause.resume").waitForExistence(timeout: 2), "closing the card starts the run")
+        button("game.pause").tap()
+        XCTAssertTrue(button("pause.moves").waitForExistence(timeout: 5))
+        button("pause.moves").tap()
+        XCTAssertTrue(button("moves.close").waitForExistence(timeout: 5))
+        button("moves.close").tap()
+        XCTAssertTrue(button("pause.resume").waitForExistence(timeout: 5), "from the pause menu the card goes back to it")
+        button("pause.restart").tap()
+        XCTAssertFalse(button("moves.close").waitForExistence(timeout: 2), "the card is shown by itself only once")
+    }
+
     func testCollectionAndRecordsOpenAndClose() {
         app.launch()
         XCTAssertTrue(button("home.collection").waitForExistence(timeout: 10))

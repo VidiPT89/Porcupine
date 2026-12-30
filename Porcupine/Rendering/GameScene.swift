@@ -593,7 +593,8 @@ final class GameScene: SKScene {
         pose.groundSpeed = CGFloat(p.gs) * CGFloat(p.facing)
         let v = p.grounded ? p.normal.right * p.gs : p.vel
         pose.velocity = CGVector(dx: v.x, dy: v.y)
-        pose.curled = p.isCurled
+        // Winding up a dash, he spins on the spot as a ball.
+        pose.curled = p.isCurled || (p.crouching && p.chargeLevel > 0)
         pose.crouching = p.crouching
         pose.chargeLevel = p.chargeLevel
         pose.gripping = p.isGripping

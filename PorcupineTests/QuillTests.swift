@@ -97,6 +97,98 @@ final class QuillTests: XCTestCase {
         XCTAssertFalse(w.player.isGripping, "the grip lasts 1.2 s")
     }
 
+    func testAShaftIsClimbedWithTheJumpButtonAlone() {
+        // The trunk of the ridge levels: two hanging wooden walls with a gap between them.
+        let level = Rooms.build { b in
+            b.flat(600)
+            b.box(Vec2(600, 60), width: 40, height: 354, material: .wood)
+            b.box(Vec2(750, 60), width: 40, height: 354, material: .wood)
+            b.flat(900)
+        }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 690
+        w.settleOnGround()
+        var highest = 0.0
+        var grips = 0
+        var held = false
+        for i in 0..<(6 * 120) {
+            // One jump leaning right to reach the wood, then nothing but short taps of the jump button.
+            let first = i < 50
+            w.step(InputFrame(moveX: first ? 1 : 0, jump: first || i % 24 < 5))
+            if w.events.contains(.grip) { grips += 1 }
+            held = held || w.player.isGripping
+            highest = max(highest, w.player.pos.y)
+        }
+        XCTAssertTrue(held, "jumping into a wooden wall must be enough to grip it")
+        XCTAssertGreaterThanOrEqual(grips, 3)
+        XCTAssertGreaterThan(highest, 330, "tapping jump should carry Pico up the shaft")
+    }
+
+    func testFlyingIntoStoneDoesNotGrip() {
+        var w = GameWorld(level: corkRoom())
+        w.player.pos.x = 1340
+        w.settleOnGround()
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.6)
+        XCTAssertFalse(w.player.isGripping)
+    }
+
+    func testHoldingDownKeepsPicoOffTheWall() {
+        var w = GameWorld(level: corkRoom())
+        w.player.pos.x = 540
+        w.settleOnGround()
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.1)
+        w.run(InputFrame(moveX: 1, down: true), seconds: 0.5)
+        XCTAssertFalse(w.player.isGripping)
+    }
+
+    func testJumpWindsTheDashWhileCurledOnTheSpot() {
+        let level = Rooms.build { b in b.flat(4000) }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 500
+        w.settleOnGround()
+        w.run(InputFrame(down: true), seconds: 0.05)
+        XCTAssertTrue(w.player.crouching)
+        for expected in 1...3 {
+            w.step(InputFrame(down: true, jump: true))
+            w.step(InputFrame(down: true))
+            XCTAssertTrue(w.player.grounded, "a press of jump while curled must not jump")
+            XCTAssertEqual(w.player.chargeLevel, expected)
+        }
+        w.step(idle)
+        XCTAssertEqual(abs(w.player.gs), Tuning.dashSpeeds[2], accuracy: 1)
+        XCTAssertTrue(w.player.isCurled)
+    }
+
+    func testAFullRunOnLevelGroundGoesRoundTwoLoops() {
+        for rolling in [false, true] {
+            let level = Rooms.build { b in
+                b.flat(700)
+                b.loop(radius: 96)
+                b.flat(240)
+                b.loop(radius: 96)
+                b.flat(1500)
+            }
+            var w = GameWorld(level: level)
+            // Rolling starts once he is up to speed, as a player would do it.
+            XCTAssertTrue(w.run(right, until: { $0.player.pos.x > 560 }))
+            let input = rolling ? InputFrame(moveX: 1, down: true) : right
+            XCTAssertTrue(w.run(input, until: { $0.player.pos.x > 700 + 240 * 2 + 240 + 200 }, limit: 10),
+                          "Pico did not get round the loops \(rolling ? "rolling" : "running")")
+        }
+    }
+
+    func testASlowWalkStillFallsOutOfALoop() {
+        let level = Rooms.build { b in
+            b.flat(140)
+            b.loop(radius: 96)
+            b.flat(900)
+        }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 130
+        w.settleOnGround()
+        XCTAssertFalse(w.run(right, until: { $0.player.pos.x > 140 + 240 + 100 }, limit: 2.5), "a loop still asks for some speed")
+    }
+
     func testStoneCannotBeGripped() {
         var w = GameWorld(level: corkRoom())
         w.player.pos.x = 1340

@@ -203,7 +203,8 @@ final class MovementTests: XCTestCase {
 
         XCTAssertTrue(attempt(speed: 500, rolled: false).passed, "500 pt/s running must clear a 96 pt loop")
         XCTAssertTrue(attempt(speed: 430, rolled: true).passed, "430 pt/s rolled must clear a 96 pt loop")
-        XCTAssertFalse(attempt(speed: 330, rolled: true).events.contains(.loop), "a slow roll must not clear the loop")
+        XCTAssertTrue(attempt(speed: 330, rolled: true).passed, "a roll at running speed is enough for a 96 pt loop")
+        XCTAssertFalse(attempt(speed: 190, rolled: true).events.contains(.loop), "a slow roll must not clear the loop")
     }
 
     func testTooSlowInALoopSlidesBackOut() {

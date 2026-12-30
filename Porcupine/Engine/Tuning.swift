@@ -4,7 +4,7 @@ import Foundation
 /// A few are variables so the debug tuning panel can change them while playing; release builds never write them.
 enum Tuning {
     /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
-    static let engineVersion = 2
+    static let engineVersion = 3
 
     // MARK: Time and scale
     static let stepRate = 120.0
@@ -41,6 +41,10 @@ enum Tuning {
     static let slopeRollDown = 900.0
     static let slopeRollUp = 300.0
     static let stickMinSpeed = 240.0
+    /// How much of the usual uphill slowdown applies on the way up a loop.
+    static let loopClimbEase = 0.25
+    /// Inside a loop Pico holds on at lower speeds than on any other ceiling.
+    static let loopStickSpeed = 170.0
     /// Below this vertical normal component a surface counts as steep.
     static let steepNormalY = 0.7
     /// Below this the surface is an overhang and slow movers fall off.
@@ -62,6 +66,12 @@ enum Tuning {
     static let hookMinSwing = 0.22
     static let gripTime = 1.2
     static let gripReach = 7.0
+    /// Gripping without the button: how close the wall must be, how fast Pico must be closing on it, and how long after leaving the ground.
+    static let autoGripReach = 5.0
+    static let autoGripSpeed = 30.0
+    static let autoGripDelay = 0.06
+    /// The wall must still be there this far above Pico for him to cling without the button.
+    static let autoGripHeadroom = 56.0
     static let wallJumpOut = 330.0
     static let wallJumpUp = 600.0
     static let burstRadius = 78.0
