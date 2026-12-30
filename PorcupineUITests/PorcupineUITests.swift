@@ -150,6 +150,18 @@ final class PorcupineUITests: XCTestCase {
         XCTAssertFalse(button("moves.close").waitForExistence(timeout: 2), "the card is shown by itself only once")
     }
 
+    func testTheMovesOpenedFromThePauseMenuOfAnotherModeGoBackToIt() {
+        app.launchArguments = ["-uiTesting", "-showMoves", "-route", "training"]
+        app.launch()
+        XCTAssertTrue(button("game.pause").waitForExistence(timeout: 10))
+        XCTAssertFalse(button("moves.close").exists, "only the adventure opens on the card")
+        button("game.pause").tap()
+        button("pause.moves").tap()
+        XCTAssertTrue(button("moves.close").waitForExistence(timeout: 5))
+        button("moves.close").tap()
+        XCTAssertTrue(button("pause.resume").waitForExistence(timeout: 5))
+    }
+
     func testCollectionAndRecordsOpenAndClose() {
         app.launch()
         XCTAssertTrue(button("home.collection").waitForExistence(timeout: 10))

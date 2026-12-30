@@ -155,6 +155,8 @@ struct GameView: View {
     @State private var ghost: Ghost?
     @State private var generation = 0
     @State private var showMoves = false
+    /// The card of moves opened by itself before the first run, so closing it starts the run.
+    @State private var movesOpenedRun = false
     #if DEBUG
     @State private var showTuning = false
     #endif
@@ -186,12 +188,12 @@ struct GameView: View {
                     .zIndex(1)
             }
             HUDView(session: session, brand: brand, showTimer: app.prefs.showTimer) { pause() }
-            titleBanner(brand).zIndex(2)
-            movesCard.zIndex(6)
+            titleBanner(brand)
                 .zIndex(2)
                 .opacity(session.result == nil ? 1 : 0)
                 .accessibilityHidden(session.result != nil)
                 .allowsHitTesting(session.result == nil)
+            movesCard.zIndex(6)
             if session.result == nil, let note = runNote {
                 VStack {
                     Text(verbatim: note)
@@ -209,7 +211,7 @@ struct GameView: View {
                 .zIndex(2)
                 .transition(.opacity)
             }
-            if session.paused && session.result == nil {
+            if session.paused && session.result == nil && !showMoves {
                 pauseMenu(brand)
                     .zIndex(3)
                     .transition(.opacity)
@@ -278,10 +280,12 @@ struct GameView: View {
 
     /// Closing the card of moves goes back to the pause menu, or to the run if it opened by itself.
     private func closeMoves() {
-        let first = !app.prefs.seenMoves
         app.prefs.seenMoves = true
         withAnimation(.easeOut(duration: 0.2)) { showMoves = false }
-        if first { resume() }
+        if movesOpenedRun {
+            movesOpenedRun = false
+            resume()
+        }
     }
 
     @ViewBuilder
@@ -369,6 +373,7 @@ struct GameView: View {
         // The very first run opens on the card of moves, with the game waiting behind it.
         if !app.prefs.seenMoves, case .adventure = mode {
             pause()
+            movesOpenedRun = true
             showMoves = true
         }
         #if DEBUG
@@ -381,8 +386,9 @@ struct GameView: View {
     /// Connects the scene and the controller to this screen. Undone when the screen goes away.
     private func wire() {
         input.onPause = {
-            // The pause key does nothing while Settings covers the game.
+            // The pause key does nothing while Settings covers the game, and closes the card of moves.
             guard !app.showSettings else { return }
+            if showMoves { closeMoves(); return }
             session.paused ? resume() : pause()
         }
         session.onFinish = { scene in finish(scene) }
