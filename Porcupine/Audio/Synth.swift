@@ -273,6 +273,38 @@ struct MusicTheme: Hashable {
                  [84, 0, 81, 0, 77, 0, 81, 84], [79, 0, 76, 0, 72, 76, 79, 0], [77, 0, 74, 77, 81, 0, 77, 74], [76, 0, 80, 0, 76, 0, 0, 0]],
         bright: 0.5)
 
+    /// Slow and glassy, in G major, for the Glass Saltpans.
+    static let saltpans = MusicTheme(
+        bpm: 112,
+        chords: [[43, 47, 50], [48, 52, 55], [45, 48, 52], [50, 54, 57], [43, 47, 50], [52, 55, 59], [48, 52, 55], [50, 54, 57]],
+        melody: [[79, 0, 0, 83, 0, 86, 0, 0], [84, 0, 79, 0, 0, 76, 0, 0], [81, 0, 0, 84, 0, 88, 0, 84], [86, 0, 0, 0, 81, 0, 78, 0],
+                 [83, 0, 86, 0, 91, 0, 0, 86], [88, 0, 0, 83, 0, 79, 0, 0], [84, 0, 88, 0, 84, 0, 79, 76], [78, 0, 0, 81, 0, 0, 0, 0]],
+        bright: 0.8)
+
+    /// A lazy swing in E major, for the heat of the Cork Plains.
+    static let corkPlains = MusicTheme(
+        bpm: 120,
+        chords: [[52, 56, 59], [57, 61, 64], [52, 56, 59], [59, 63, 66], [49, 52, 56], [57, 61, 64], [59, 63, 66], [52, 56, 59]],
+        melody: [[76, 0, 80, 83, 0, 80, 76, 0], [81, 0, 85, 0, 81, 0, 76, 0], [83, 80, 0, 76, 0, 80, 83, 0], [87, 0, 83, 0, 78, 0, 0, 0],
+                 [80, 0, 85, 0, 88, 0, 85, 80], [81, 0, 85, 88, 0, 85, 81, 0], [83, 0, 87, 0, 90, 87, 83, 0], [88, 0, 0, 83, 80, 0, 76, 0]],
+        bright: 0.45)
+
+    /// Rolling and urgent, in D minor, for the waves of Giant's Coast.
+    static let coast = MusicTheme(
+        bpm: 144,
+        chords: [[50, 53, 57], [48, 52, 55], [46, 50, 53], [45, 49, 52], [50, 53, 57], [53, 57, 60], [48, 52, 55], [45, 49, 52]],
+        melody: [[74, 77, 81, 77, 74, 77, 81, 0], [72, 76, 79, 76, 72, 0, 79, 0], [70, 74, 77, 74, 70, 74, 77, 0], [73, 0, 76, 0, 81, 0, 0, 0],
+                 [81, 0, 86, 0, 81, 77, 74, 0], [84, 0, 81, 0, 77, 0, 81, 84], [79, 76, 72, 76, 79, 0, 84, 0], [81, 0, 0, 76, 73, 0, 69, 0]],
+        bright: 0.7)
+
+    /// Ticking like clockwork, in B minor, for the Great Lantern.
+    static let lantern = MusicTheme(
+        bpm: 138,
+        chords: [[47, 50, 54], [43, 47, 50], [45, 49, 52], [42, 46, 49], [47, 50, 54], [52, 55, 59], [43, 47, 50], [42, 46, 49]],
+        melody: [[83, 0, 78, 0, 83, 0, 86, 0], [79, 0, 74, 0, 79, 0, 83, 0], [81, 0, 76, 0, 81, 0, 85, 0], [78, 0, 0, 82, 0, 85, 0, 0],
+                 [86, 83, 0, 78, 0, 83, 86, 0], [88, 0, 83, 0, 79, 0, 83, 88], [86, 0, 83, 0, 79, 0, 74, 0], [78, 0, 82, 0, 85, 0, 90, 0]],
+        bright: 0.9)
+
     /// Faster and in a minor key, for the showdowns.
     static let showdown = MusicTheme(
         bpm: 156,
@@ -284,6 +316,10 @@ struct MusicTheme: Hashable {
     static func world(_ world: Int) -> MusicTheme {
         switch world {
         case 2: return .tilework
+        case 3: return .saltpans
+        case 4: return .corkPlains
+        case 5: return .coast
+        case 6: return .lantern
         default: return .mistyRidge
         }
     }

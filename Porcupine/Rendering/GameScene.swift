@@ -57,6 +57,7 @@ final class GameScene: SKScene {
     private var decor: DecorNodes?
     private var bossNode: BossNode?
     private var steamVents: [CGRect] = []
+    private var drafts: [CGRect] = []
     private var slowMotion = 0.0
     private var bossLean: CGFloat = 0
     private var sleepClock: CGFloat = 0.6
@@ -302,6 +303,57 @@ final class GameScene: SKScene {
             objectRoot.addChild(nozzle)
             steamVents.append(CGRect(x: h.rect.minX, y: h.rect.minY, width: h.rect.width, height: h.rect.height))
         }
+        drafts = []
+        for z in d.zones {
+            let r = CGRect(x: z.rect.minX, y: z.rect.minY, width: z.rect.maxX - z.rect.minX, height: z.rect.maxY - z.rect.minY)
+            switch z.kind {
+            case .updraft:
+                // A faint column of warm light; the rising air itself is drawn with particles.
+                let column = SKSpriteNode(texture: Art.gradient("draft-\(theme.night)", top: SKColor(hex: 0xFFE9B0, alpha: 0),
+                                                                bottom: SKColor(hex: 0xFFE9B0, alpha: 0.34)))
+                column.size = r.size
+                column.position = CGPoint(x: r.midX, y: r.midY)
+                column.zPosition = Layer.decorBack - Layer.objects
+                objectRoot.addChild(column)
+                let grate = SKShapeNode(rect: CGRect(x: r.minX - 6, y: r.minY - 5, width: r.width + 12, height: 9), cornerRadius: 3)
+                grate.fillColor = SKColor(hex: 0x4A3F3A)
+                grate.strokeColor = SKColor(hex: 0xF0D58A)
+                grate.lineWidth = 1.5
+                objectRoot.addChild(grate)
+                drafts.append(r)
+            case .bouncy:
+                // A line stretched between two posts, sagging a little in the middle.
+                let top = r.minY + 16
+                let path = CGMutablePath()
+                path.move(to: CGPoint(x: r.minX, y: top))
+                path.addQuadCurve(to: CGPoint(x: r.maxX, y: top), control: CGPoint(x: r.midX, y: top - 9))
+                let line = SKShapeNode(path: path)
+                line.strokeColor = theme.accent
+                line.lineWidth = 5
+                line.lineCap = .round
+                objectRoot.addChild(line)
+                for x in [r.minX, r.maxX] {
+                    let post = SKShapeNode(rect: CGRect(x: x - 4, y: r.minY, width: 8, height: 22), cornerRadius: 3)
+                    post.fillColor = SKColor(hex: 0x7A5233)
+                    post.strokeColor = .clear
+                    objectRoot.addChild(post)
+                }
+            case .shallows:
+                // Water in front of Pico's feet, so he is seen to wade.
+                let water = SKSpriteNode(color: SKColor(hex: theme.night ? 0x2A5A78 : 0x7FC6D8), size: CGSize(width: r.width, height: 15))
+                water.anchorPoint = CGPoint(x: 0, y: 0)
+                water.position = CGPoint(x: r.minX, y: r.minY)
+                water.alpha = 0.55
+                water.zPosition = Layer.decorFront - Layer.objects
+                objectRoot.addChild(water)
+                let shine = SKSpriteNode(color: .white, size: CGSize(width: r.width, height: 2))
+                shine.anchorPoint = CGPoint(x: 0, y: 0)
+                shine.position = CGPoint(x: r.minX, y: r.minY + 13)
+                shine.alpha = 0.6
+                shine.zPosition = Layer.decorFront - Layer.objects
+                objectRoot.addChild(shine)
+            }
+        }
         checkpointNodes = d.checkpoints.enumerated().map { i, p in
             let n = CheckpointNode(theme: theme)
             n.position = p.cg
@@ -364,10 +416,12 @@ final class GameScene: SKScene {
             worldNode.addChild(node)
             ghostNode = node
         }
-        if world.options.chaser, stormNode == nil {
+        let tide = world.level.tide && !world.options.chaser
+        if world.options.chaser || tide, stormNode == nil {
             let root = SKNode()
             root.zPosition = Layer.decorFront + 5
-            let wall = SKSpriteNode(color: SKColor(hex: 0x2A2733), size: CGSize(width: 2400, height: 3000))
+            // The storm of the Endless Run is dark cloud; the tide is a wall of sea with foam on its face.
+            let wall = SKSpriteNode(color: SKColor(hex: tide ? 0x1F6F8B : 0x2A2733), size: CGSize(width: 2400, height: 3000))
             wall.anchorPoint = CGPoint(x: 1, y: 0.5)
             wall.alpha = 0.9
             root.addChild(wall)
@@ -376,7 +430,7 @@ final class GameScene: SKScene {
                 let puff = SKSpriteNode(texture: Art.softDot)
                 let s = CGFloat(150 + (i * 37) % 110)
                 puff.size = CGSize(width: s, height: s)
-                puff.color = SKColor(hex: i % 3 == 0 ? 0x4A4658 : 0x2A2733)
+                puff.color = tide ? SKColor(hex: i % 3 == 0 ? 0xF4FBFC : 0x3E9DB8) : SKColor(hex: i % 3 == 0 ? 0x4A4658 : 0x2A2733)
                 puff.colorBlendFactor = 1
                 puff.position = CGPoint(x: CGFloat((i * 53) % 60) - 20, y: CGFloat(i - 17) * 62)
                 puff.name = "puff"
@@ -484,6 +538,12 @@ final class GameScene: SKScene {
                             size: 3...7, life: 0.5...0.9, additive: false)
             hitStop = 0.04
             shake = max(shake, 3)
+        case .bossPhase:
+            // The showdown changes pace: the machine shudders and lets off sparks.
+            if let b = world.boss {
+                particles.burst(at: b.pos.cg, color: SKColor(hex: 0xFFE9B0), amount: 34, speed: 200...560, rng: &fxRandom, life: 0.5...1.0)
+            }
+            shake = max(shake, 8)
         case .bossHit:
             if let b = world.boss {
                 particles.burst(at: b.pos.cg, color: SKColor(hex: 0xF0D58A), amount: 22, speed: 160...460, rng: &fxRandom,
@@ -621,6 +681,13 @@ final class GameScene: SKScene {
                 particles.emit(at: CGPoint(x: vent.midX + CGFloat(fxRandom.range(-6, 6)), y: vent.minY + 8),
                                velocity: CGVector(dx: fxRandom.range(-10, 10), dy: Double(vent.height) * 2.6),
                                color: .white, size: 16, life: 0.42, growth: 30, alpha: 0.7, texture: Art.softDot)
+            }
+        }
+        if every(4) && !reducedMotion {
+            for draft in drafts where abs(draft.midX - shown.pos.x) < 700 {
+                particles.emit(at: CGPoint(x: draft.minX + CGFloat(fxRandom.range(0, Double(draft.width))), y: draft.minY + 6),
+                               velocity: CGVector(dx: fxRandom.range(-8, 8), dy: Double(draft.height) * 1.1),
+                               color: SKColor(hex: 0xFFE9B0), size: 6, life: 0.85, alpha: 0.6, texture: Art.softDot, additive: true)
             }
         }
         decor?.update(pico: feet.cg, speed: CGFloat(v.x), dt: dt)

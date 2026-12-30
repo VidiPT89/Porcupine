@@ -111,6 +111,235 @@ final class BossNode: SKNode {
         }
     }
 
+    private static func crab() -> SKTexture {
+        Art.texture("boss-crab", size: CGSize(width: 190, height: 130)) { c in
+            let shell = UIColor(hex: 0xC2541A), light = UIColor(hex: 0xF0A070), dark = UIColor(hex: 0x7A3414)
+            let brass = UIColor(hex: 0xB58A3C), cream = UIColor(hex: 0xF3E2C4), iron = UIColor(hex: 0x4A3F3A)
+            // Jointed legs under the shell.
+            c.setStrokeColor(dark.cgColor)
+            c.setLineWidth(6)
+            c.setLineCap(.round)
+            for side in [-1.0, 1.0] {
+                for k in 0..<3 {
+                    let x = CGFloat(side) * (18 + CGFloat(k) * 14)
+                    c.move(to: CGPoint(x: x, y: -18))
+                    c.addLine(to: CGPoint(x: x + CGFloat(side) * 12, y: -32))
+                    c.addLine(to: CGPoint(x: x + CGFloat(side) * 8, y: -48))
+                }
+            }
+            c.strokePath()
+            // Claws shaped like the sails of a windmill.
+            for side in [-1.0, 1.0] {
+                let hub = CGPoint(x: CGFloat(side) * 66, y: 10)
+                c.setStrokeColor(dark.cgColor)
+                c.setLineWidth(8)
+                c.move(to: CGPoint(x: CGFloat(side) * 36, y: -4))
+                c.addLine(to: hub)
+                c.strokePath()
+                for k in 0..<4 {
+                    let a = CGFloat(k) * .pi / 2 + 0.5
+                    let sail = CGMutablePath()
+                    sail.move(to: hub)
+                    sail.addLine(to: CGPoint(x: hub.x + cos(a) * 30, y: hub.y + sin(a) * 30))
+                    sail.addLine(to: CGPoint(x: hub.x + cos(a + 0.6) * 26, y: hub.y + sin(a + 0.6) * 26))
+                    sail.closeSubpath()
+                    c.addPath(sail)
+                    c.setFillColor((k % 2 == 0 ? cream : light).cgColor)
+                    c.fillPath()
+                }
+                c.setFillColor(brass.cgColor)
+                c.fillEllipse(in: CGRect(x: hub.x - 7, y: hub.y - 7, width: 14, height: 14))
+            }
+            c.setFillColor(shell.cgColor)
+            c.fillEllipse(in: CGRect(x: -48, y: -30, width: 96, height: 62))
+            c.setFillColor(light.cgColor)
+            c.fillEllipse(in: CGRect(x: -30, y: 8, width: 36, height: 14))
+            c.setFillColor(dark.cgColor)
+            c.fill(CGRect(x: -44, y: -12, width: 88, height: 6))
+            // Eyes on stalks.
+            for x in [-16.0, 14.0] {
+                c.setFillColor(iron.cgColor)
+                c.fill(CGRect(x: x - 2.5, y: 26, width: 5, height: 16))
+                c.setFillColor(cream.cgColor)
+                c.fillEllipse(in: CGRect(x: x - 9, y: 36, width: 18, height: 18))
+                c.setFillColor(UIColor(hex: 0x1A1210).cgColor)
+                c.fillEllipse(in: CGRect(x: x - 7, y: 40, width: 9, height: 9))
+            }
+        }
+    }
+
+    private static func reaper() -> SKTexture {
+        Art.texture("boss-reaper", size: CGSize(width: 200, height: 140)) { c in
+            let body = UIColor(hex: 0x4E7D5B), dark = UIColor(hex: 0x2F4E3A), brass = UIColor(hex: 0xB58A3C)
+            let light = UIColor(hex: 0xF0D58A), iron = UIColor(hex: 0x4A3F3A), cream = UIColor(hex: 0xF3E2C4)
+            // Chimney and cab.
+            c.setFillColor(iron.cgColor)
+            c.fill(CGRect(x: 24, y: 30, width: 14, height: 30))
+            c.setFillColor(body.cgColor)
+            c.addPath(CGPath(roundedRect: CGRect(x: -40, y: -30, width: 96, height: 66), cornerWidth: 10, cornerHeight: 10, transform: nil))
+            c.fillPath()
+            c.setFillColor(dark.cgColor)
+            c.fill(CGRect(x: -40, y: -8, width: 96, height: 7))
+            c.setFillColor(light.cgColor)
+            for x in stride(from: -32, through: 48, by: 16) {
+                c.fillEllipse(in: CGRect(x: CGFloat(x) - 2, y: -6.5, width: 4, height: 4))
+            }
+            // The big wheel behind and the small one in front.
+            for (cx, r) in [(40.0, 26.0), (-22.0, 16.0)] {
+                c.setFillColor(iron.cgColor)
+                c.fillEllipse(in: CGRect(x: cx - r, y: -56, width: r * 2, height: r * 2))
+                c.setFillColor(brass.cgColor)
+                c.fillEllipse(in: CGRect(x: cx - r * 0.45, y: -56 + r * 0.55, width: r * 0.9, height: r * 0.9))
+            }
+            // The cutting reel out in front: a drum with curved blades.
+            let hub = CGPoint(x: -70, y: -18)
+            c.setStrokeColor(dark.cgColor)
+            c.setLineWidth(7)
+            c.move(to: CGPoint(x: -40, y: -4))
+            c.addLine(to: hub)
+            c.strokePath()
+            c.setStrokeColor(light.cgColor)
+            c.setLineWidth(5)
+            c.setLineCap(.round)
+            for k in 0..<6 {
+                let a = CGFloat(k) * .pi / 3
+                c.move(to: hub)
+                c.addQuadCurve(to: CGPoint(x: hub.x + cos(a) * 30, y: hub.y + sin(a) * 30),
+                               control: CGPoint(x: hub.x + cos(a + 0.9) * 20, y: hub.y + sin(a + 0.9) * 20))
+            }
+            c.strokePath()
+            c.setFillColor(brass.cgColor)
+            c.fillEllipse(in: CGRect(x: hub.x - 8, y: hub.y - 8, width: 16, height: 16))
+            // Two lamps for eyes, under a heavy brow.
+            for x in [-22.0, 6.0] {
+                c.setFillColor(cream.cgColor)
+                c.fillEllipse(in: CGRect(x: x - 9, y: 6, width: 18, height: 18))
+                c.setFillColor(UIColor(hex: 0x1A1210).cgColor)
+                c.fillEllipse(in: CGRect(x: x - 7, y: 9, width: 9, height: 9))
+            }
+            c.setStrokeColor(iron.cgColor)
+            c.setLineWidth(4)
+            c.move(to: CGPoint(x: -34, y: 30))
+            c.addLine(to: CGPoint(x: -12, y: 23))
+            c.move(to: CGPoint(x: 18, y: 30))
+            c.addLine(to: CGPoint(x: -4, y: 23))
+            c.strokePath()
+        }
+    }
+
+    private static func octopus() -> SKTexture {
+        Art.texture("boss-octopus", size: CGSize(width: 200, height: 150)) { c in
+            let brass = UIColor(hex: 0xB58A3C), light = UIColor(hex: 0xF0D58A), dark = UIColor(hex: 0x7A5A22)
+            let cream = UIColor(hex: 0xF3E2C4), iron = UIColor(hex: 0x4A3F3A)
+            // Arms first, so the head sits over where they join.
+            c.setLineCap(.round)
+            for k in 0..<6 {
+                let side: CGFloat = k < 3 ? -1 : 1
+                let reach = 34 + CGFloat(k % 3) * 22
+                let arm = CGMutablePath()
+                arm.move(to: CGPoint(x: side * 14, y: -14))
+                arm.addCurve(to: CGPoint(x: side * (reach + 26), y: -46 + CGFloat(k % 3) * 6),
+                             control1: CGPoint(x: side * reach, y: -8),
+                             control2: CGPoint(x: side * reach, y: -62))
+                c.addPath(arm)
+                c.setStrokeColor((k % 2 == 0 ? brass : dark).cgColor)
+                c.setLineWidth(11 - CGFloat(k % 3) * 2)
+                c.strokePath()
+            }
+            // The head: a riveted diving helmet.
+            c.setFillColor(brass.cgColor)
+            c.fillEllipse(in: CGRect(x: -44, y: -26, width: 88, height: 92))
+            c.setFillColor(light.cgColor)
+            c.fillEllipse(in: CGRect(x: -26, y: 36, width: 30, height: 16))
+            c.setFillColor(dark.cgColor)
+            c.fill(CGRect(x: -42, y: -14, width: 84, height: 7))
+            c.setFillColor(light.cgColor)
+            for x in stride(from: -34, through: 34, by: 11) {
+                c.fillEllipse(in: CGRect(x: CGFloat(x) - 2, y: -12.5, width: 4, height: 4))
+            }
+            // Two portholes for eyes.
+            for x in [-18.0, 16.0] {
+                c.setFillColor(iron.cgColor)
+                c.fillEllipse(in: CGRect(x: x - 14, y: 2, width: 28, height: 28))
+                c.setFillColor(cream.cgColor)
+                c.fillEllipse(in: CGRect(x: x - 10, y: 6, width: 20, height: 20))
+                c.setFillColor(UIColor(hex: 0x1A1210).cgColor)
+                c.fillEllipse(in: CGRect(x: x - 8, y: 10, width: 10, height: 10))
+            }
+        }
+    }
+
+    private static func pega() -> SKTexture {
+        Art.texture("boss-pega", size: CGSize(width: 190, height: 150)) { c in
+            let brass = UIColor(hex: 0xB58A3C), light = UIColor(hex: 0xF0D58A), dark = UIColor(hex: 0x7A5A22)
+            let black = UIColor(hex: 0x15151C), white = UIColor(hex: 0xF7F3EA), blue = UIColor(hex: 0x1F4E79)
+            // A parasol of patched cloth keeps the machine in the air.
+            for (i, colour) in [blue, white, blue].enumerated() {
+                let wedge = CGMutablePath()
+                let a0 = CGFloat.pi * (0.1 + 0.2666 * CGFloat(i)), a1 = a0 + CGFloat.pi * 0.2666
+                wedge.move(to: CGPoint(x: 0, y: 30))
+                wedge.addArc(center: CGPoint(x: 0, y: 30), radius: 52, startAngle: a0, endAngle: a1, clockwise: false)
+                wedge.closeSubpath()
+                c.addPath(wedge)
+                c.setFillColor(colour.cgColor)
+                c.fillPath()
+            }
+            c.setStrokeColor(dark.cgColor)
+            c.setLineWidth(3)
+            for x in [-34.0, 0.0, 34.0] {
+                c.move(to: CGPoint(x: x, y: 40))
+                c.addLine(to: CGPoint(x: x * 0.5, y: -6))
+            }
+            c.strokePath()
+            // Dr. Pega himself, looking over the side: black head, white breast, a brass monocle.
+            c.setFillColor(blue.cgColor)
+            let tail = CGMutablePath()
+            tail.move(to: CGPoint(x: 10, y: 6))
+            tail.addLine(to: CGPoint(x: 58, y: 26))
+            tail.addLine(to: CGPoint(x: 52, y: 8))
+            tail.closeSubpath()
+            c.addPath(tail)
+            c.fillPath()
+            c.setFillColor(black.cgColor)
+            c.fillEllipse(in: CGRect(x: -22, y: -6, width: 40, height: 34))
+            c.fillEllipse(in: CGRect(x: -34, y: 10, width: 26, height: 26))
+            c.setFillColor(white.cgColor)
+            c.fillEllipse(in: CGRect(x: -14, y: -6, width: 24, height: 18))
+            let beak = CGMutablePath()
+            beak.move(to: CGPoint(x: -32, y: 26))
+            beak.addLine(to: CGPoint(x: -52, y: 20))
+            beak.addLine(to: CGPoint(x: -32, y: 16))
+            beak.closeSubpath()
+            c.addPath(beak)
+            c.setFillColor(UIColor(hex: 0x3A3331).cgColor)
+            c.fillPath()
+            c.setFillColor(white.cgColor)
+            c.fillEllipse(in: CGRect(x: -29, y: 21, width: 8, height: 8))
+            c.setStrokeColor(light.cgColor)
+            c.setLineWidth(2.5)
+            c.strokeEllipse(in: CGRect(x: -31, y: 19, width: 12, height: 12))
+            // The gondola: a brass tub with a propeller at the front and a row of stolen spoons.
+            let tub = CGMutablePath()
+            tub.move(to: CGPoint(x: -50, y: -4))
+            tub.addLine(to: CGPoint(x: 50, y: -4))
+            tub.addQuadCurve(to: CGPoint(x: -50, y: -4), control: CGPoint(x: 0, y: -84))
+            c.addPath(tub)
+            c.setFillColor(brass.cgColor)
+            c.fillPath()
+            c.setFillColor(dark.cgColor)
+            c.fill(CGRect(x: -52, y: -10, width: 104, height: 8))
+            c.setFillColor(light.cgColor)
+            for x in stride(from: -40, through: 40, by: 16) {
+                c.fillEllipse(in: CGRect(x: CGFloat(x) - 3, y: -24, width: 6, height: 9))
+                c.fill(CGRect(x: CGFloat(x) - 1, y: -34, width: 2, height: 11))
+            }
+            c.setFillColor(dark.cgColor)
+            c.fillEllipse(in: CGRect(x: -66, y: -22, width: 12, height: 12))
+            c.setFillColor(light.cgColor)
+            c.fillEllipse(in: CGRect(x: -64, y: -46, width: 8, height: 60))
+        }
+    }
+
     private static func kettleLid() -> SKTexture {
         Art.texture("boss-kettle-lid", size: CGSize(width: 70, height: 34)) { c in
             c.setFillColor(UIColor(hex: 0x7A5A22).cgColor)
@@ -134,9 +363,16 @@ final class BossNode: SKNode {
         lid.position = CGPoint(x: 0, y: 44)
         lid.zPosition = 1
         addChild(lid)
-        if kind == "tram" {
-            body.texture = BossNode.tram()
-            body.size = CGSize(width: 180, height: 130)
+        let art: [String: (SKTexture, CGSize)] = [
+            "tram": (BossNode.tram(), CGSize(width: 180, height: 130)),
+            "crab": (BossNode.crab(), CGSize(width: 190, height: 130)),
+            "reaper": (BossNode.reaper(), CGSize(width: 200, height: 140)),
+            "octopus": (BossNode.octopus(), CGSize(width: 200, height: 150)),
+            "pega": (BossNode.pega(), CGSize(width: 190, height: 150)),
+        ]
+        if let (texture, size) = art[kind] {
+            body.texture = texture
+            body.size = size
             lid.isHidden = true
         }
         alert.setScale(2)

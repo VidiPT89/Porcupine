@@ -113,6 +113,8 @@ final class Backdrop {
             }
             x += step
         }
+        // End exactly where the next copy begins, or a sliver of sky shows between them.
+        p.addLine(to: CGPoint(x: period, y: h(period)))
         p.addLine(to: CGPoint(x: period, y: -900))
         p.closeSubpath()
         return p

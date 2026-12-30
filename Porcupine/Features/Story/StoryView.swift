@@ -5,14 +5,22 @@ struct Story {
     var lines: [L]
     /// Dawn scenes close a world; night scenes open one.
     var dawn: Bool
-    /// Set in the streets of the Tilework Quarter instead of on the ridge.
-    var town = false
+    /// The world whose landscape is drawn behind the lines.
+    var world = 1
 
     static let all: [String: Story] = [
         "intro-1": Story(lines: [.storyIntro1a, .storyIntro1b, .storyIntro1c], dawn: false),
         "outro-1": Story(lines: [.storyOutro1a, .storyOutro1b], dawn: true),
-        "intro-2": Story(lines: [.storyIntro2a, .storyIntro2b, .storyIntro2c], dawn: false, town: true),
-        "outro-2": Story(lines: [.storyOutro2a, .storyOutro2b], dawn: true, town: true),
+        "intro-2": Story(lines: [.storyIntro2a, .storyIntro2b, .storyIntro2c], dawn: false, world: 2),
+        "outro-2": Story(lines: [.storyOutro2a, .storyOutro2b], dawn: true, world: 2),
+        "intro-3": Story(lines: [.storyIntro3a, .storyIntro3b, .storyIntro3c], dawn: false, world: 3),
+        "outro-3": Story(lines: [.storyOutro3a, .storyOutro3b], dawn: true, world: 3),
+        "intro-4": Story(lines: [.storyIntro4a, .storyIntro4b, .storyIntro4c], dawn: false, world: 4),
+        "outro-4": Story(lines: [.storyOutro4a, .storyOutro4b], dawn: true, world: 4),
+        "intro-5": Story(lines: [.storyIntro5a, .storyIntro5b, .storyIntro5c], dawn: false, world: 5),
+        "outro-5": Story(lines: [.storyOutro5a, .storyOutro5b], dawn: true, world: 5),
+        "intro-6": Story(lines: [.storyIntro6a, .storyIntro6b, .storyIntro6c], dawn: false, world: 6),
+        "outro-6": Story(lines: [.storyOutro6a, .storyOutro6b], dawn: true, world: 6),
     ]
 
     static let duration = 8.0
@@ -119,8 +127,10 @@ struct StoryView: View {
         }
 
         let lx = w * 0.74, ly = h * 0.74
-        if story.town {
+        if story.world == 2 {
             town(&g, size: size, time: time)
+        } else if story.world > 2 {
+            landscape(&g, size: size, time: time)
         } else {
             // Three ranges of hills.
             let tones = dawn ? [Color(hex: 0x8FA7A1), Color(hex: 0x5F8C7A), Color(hex: 0x3E7461)] : [Color(hex: 0x23424A), Color(hex: 0x1A3338), Color(hex: 0x10242A)]
@@ -181,7 +191,7 @@ struct StoryView: View {
         let end = dawn ? CGPoint(x: w * 0.06, y: h * 0.12) : CGPoint(x: w * 0.12, y: h * 0.16)
         let bob = sin(time * 7) * 5
         let at = CGPoint(x: start.x + (end.x - start.x) * progress, y: start.y + (end.y - start.y) * progress + bob)
-        if time > (dawn ? 0 : 1.2) { magpie(&g, at: at, scale: scale, flap: sin(time * 11), carrying: true) }
+        if time > (dawn ? 0 : 1.2) { magpie(&g, at: at, scale: scale, flap: sin(time * 11), carrying: !(dawn && story.world == 6)) }
     }
 
     /// The Tilework Quarter: rows of houses whose street lamps go dark at night and come back at dawn.
@@ -227,6 +237,120 @@ struct StoryView: View {
                        with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE9B0).opacity(0.8 * lit), .clear]), center: lamp, startRadius: 2, endRadius: 44))
                 g.fill(Path(ellipseIn: CGRect(x: lamp.x - 6, y: lamp.y - 6, width: 12, height: 12)), with: .color(Color(hex: 0xFFF6D8).opacity(lit)))
             }
+        }
+    }
+
+    /// Worlds three to six: layers of ground in the colours of the world, and the landmark that holds its Lume.
+    private func landscape(_ g: inout GraphicsContext, size: CGSize, time: Double) {
+        let w = size.width, h = size.height
+        let dawn = story.dawn
+        let palettes: [Int: (day: [UInt32], night: [UInt32])] = [
+            3: ([0xF7E6E2, 0xEBCFD2, 0xFFFFFF], [0x2C5566, 0x234656, 0x8D9BA6]),
+            4: ([0xE4C278, 0xC99A4E, 0xA5762F], [0x4A3A4A, 0x3C2E3C, 0x2E222E]),
+            5: ([0x8FC0D4, 0x5E97B5, 0x3E6E8E], [0x24456A, 0x1C3856, 0x152B43]),
+            6: ([0xFBE3D6, 0xF2C8C2, 0xD9A6BC], [0x3A3268, 0x2E2854, 0x231E42]),
+        ]
+        let tones = (dawn ? palettes[story.world]?.day : palettes[story.world]?.night) ?? [0x8FA7A1, 0x5F8C7A, 0x3E7461]
+        // The saltpans are flat; everywhere else the ground rolls.
+        let swell: CGFloat = story.world == 3 ? 0.012 : 0.06
+        for (i, tone) in tones.enumerated() {
+            var p = Path()
+            let base = h * (0.58 + 0.13 * CGFloat(i))
+            p.move(to: CGPoint(x: 0, y: h))
+            var x: CGFloat = 0
+            while x <= w + 20 {
+                let drift = story.world == 6 ? CGFloat(time) * 0.05 * CGFloat(i + 1) : 0
+                let y = base - sin(x / w * (5 + CGFloat(i) * 2) + CGFloat(i) * 1.7 + drift) * h * (swell - swell * 0.2 * CGFloat(i))
+                p.addLine(to: CGPoint(x: x, y: y))
+                x += 20
+            }
+            p.addLine(to: CGPoint(x: w, y: h))
+            p.closeSubpath()
+            g.fill(p, with: .color(Color(hex: tone)))
+        }
+        let lx = w * 0.74, ly = h * 0.74
+        // The light goes out as the opening scene begins and is back for the closing one.
+        let lit = dawn ? 1.0 : max(0, 1 - time / 2.4)
+        func glow(_ at: CGPoint, _ radius: CGFloat) {
+            guard lit > 0 else { return }
+            g.fill(Path(ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: radius * 2, height: radius * 2)),
+                   with: .radialGradient(Gradient(colors: [Color(hex: 0xFFE9B0).opacity(0.85 * lit), .clear]), center: at, startRadius: 2, endRadius: radius))
+            g.fill(Path(ellipseIn: CGRect(x: at.x - 7, y: at.y - 7, width: 14, height: 14)), with: .color(Color(hex: 0xFFF6D8).opacity(lit)))
+        }
+        func tower(width: CGFloat, height: CGFloat, colour: UInt32) {
+            var t = Path()
+            t.move(to: CGPoint(x: lx - width, y: ly))
+            t.addLine(to: CGPoint(x: lx - width * 0.6, y: ly - height))
+            t.addLine(to: CGPoint(x: lx + width * 0.6, y: ly - height))
+            t.addLine(to: CGPoint(x: lx + width, y: ly))
+            t.closeSubpath()
+            g.fill(t, with: .color(Color(hex: colour)))
+        }
+        switch story.world {
+        case 3:
+            // The salt mill: a white tower with four sails, still at night and turning at dawn.
+            tower(width: 24, height: 110, colour: dawn ? 0xFFFFFF : 0x7C8A94)
+            let hub = CGPoint(x: lx, y: ly - 104)
+            let turn = dawn ? time * 0.9 : 0.4
+            for k in 0..<4 {
+                let a = turn + Double(k) * Double.pi / 2
+                var sail = Path()
+                sail.move(to: hub)
+                sail.addLine(to: CGPoint(x: hub.x + cos(a) * 70, y: hub.y + sin(a) * 70))
+                sail.addLine(to: CGPoint(x: hub.x + cos(a + 0.32) * 62, y: hub.y + sin(a + 0.32) * 62))
+                sail.closeSubpath()
+                g.fill(sail, with: .color(Color(hex: dawn ? 0xF28BA8 : 0x4A5A66)))
+            }
+            glow(hub, 46)
+            // A band of still water mirrors the sky.
+            g.fill(Path(CGRect(x: 0, y: h * 0.8, width: w, height: h * 0.05)), with: .color(Color(hex: dawn ? 0xBFE3E6 : 0x1F4A5C).opacity(0.8)))
+        case 4:
+            // Cork oaks on the plain, and a lamp hung in the biggest one.
+            for (i, x) in [0.16, 0.38, 0.9].enumerated() {
+                let bx = w * CGFloat(x), by = h * (0.7 + 0.04 * CGFloat(i % 2))
+                g.fill(Path(CGRect(x: bx - 5, y: by - 46, width: 10, height: 46)), with: .color(Color(hex: dawn ? 0x8A4B1F : 0x2A1C16)))
+                g.fill(Path(ellipseIn: CGRect(x: bx - 38, y: by - 92, width: 76, height: 56)), with: .color(Color(hex: dawn ? 0x4A6B3A : 0x1C2A20)))
+            }
+            g.fill(Path(CGRect(x: lx - 8, y: ly - 80, width: 16, height: 80)), with: .color(Color(hex: dawn ? 0x8A4B1F : 0x2A1C16)))
+            g.fill(Path(ellipseIn: CGRect(x: lx - 70, y: ly - 160, width: 140, height: 96)), with: .color(Color(hex: dawn ? 0x4A6B3A : 0x1C2A20)))
+            glow(CGPoint(x: lx + 20, y: ly - 84), 50)
+        case 5:
+            // A lighthouse on its cliff, and a wave rearing up in front of it.
+            var cliff = Path()
+            cliff.move(to: CGPoint(x: lx - 110, y: h))
+            cliff.addLine(to: CGPoint(x: lx - 70, y: ly - 10))
+            cliff.addLine(to: CGPoint(x: lx + 90, y: ly - 20))
+            cliff.addLine(to: CGPoint(x: lx + 130, y: h))
+            cliff.closeSubpath()
+            g.fill(cliff, with: .color(Color(hex: dawn ? 0x8A8F93 : 0x2A3440)))
+            tower(width: 18, height: 130, colour: dawn ? 0xF7F3EA : 0x6C7A80)
+            g.fill(Path(CGRect(x: lx - 14, y: ly - 90, width: 28, height: 14)), with: .color(Color(hex: dawn ? 0xC2541A : 0x4A3A34)))
+            glow(CGPoint(x: lx, y: ly - 138), 60)
+            var wave = Path()
+            let rise = sin(time * 0.9) * 10
+            wave.move(to: CGPoint(x: 0, y: h))
+            wave.addLine(to: CGPoint(x: 0, y: h * 0.62 + rise))
+            wave.addQuadCurve(to: CGPoint(x: w * 0.3, y: h * 0.4 + rise), control: CGPoint(x: w * 0.16, y: h * 0.36 + rise))
+            wave.addQuadCurve(to: CGPoint(x: w * 0.24, y: h * 0.58 + rise), control: CGPoint(x: w * 0.34, y: h * 0.52 + rise))
+            wave.addQuadCurve(to: CGPoint(x: w * 0.5, y: h), control: CGPoint(x: w * 0.36, y: h * 0.8))
+            wave.closeSubpath()
+            g.fill(wave, with: .color(Color(hex: dawn ? 0x3E9DB8 : 0x1B4B66)))
+        default:
+            // The Great Lantern: a brass tower with a lamp room of glass, standing on the clouds.
+            tower(width: 34, height: 170, colour: dawn ? 0xB58A3C : 0x5A4622)
+            for k in 0..<4 {
+                g.fill(Path(CGRect(x: lx - 30 + CGFloat(k) * 3, y: ly - 36 - CGFloat(k) * 34, width: 60 - CGFloat(k) * 6, height: 6)),
+                       with: .color(Color(hex: dawn ? 0xF0D58A : 0x8E7434)))
+            }
+            g.fill(Path(roundedRect: CGRect(x: lx - 26, y: ly - 214, width: 52, height: 46), cornerRadius: 8),
+                   with: .color(Color(hex: dawn ? 0xE4F6F7 : 0x2A2733)))
+            var cap = Path()
+            cap.move(to: CGPoint(x: lx - 32, y: ly - 214))
+            cap.addLine(to: CGPoint(x: lx, y: ly - 244))
+            cap.addLine(to: CGPoint(x: lx + 32, y: ly - 214))
+            cap.closeSubpath()
+            g.fill(cap, with: .color(Color(hex: dawn ? 0x8E6A2A : 0x3A2E16)))
+            glow(CGPoint(x: lx, y: ly - 191), 80)
         }
     }
 
