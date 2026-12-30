@@ -83,15 +83,16 @@ struct SplashView: View {
 
             VStack(spacing: 6) {
                 Spacer(minLength: 0)
-                Text(verbatim: "Porcupine")
-                    .font(.system(size: 58, weight: .heavy, design: .rounded))
-                    .foregroundStyle(LinearGradient(colors: [brand.accent, brand.primary], startPoint: .leading, endPoint: .trailing))
-                    .mask(alignment: .leading) {
-                        // The amber trail draws the name from left to right.
-                        GeometryReader { geo in
-                            Rectangle().frame(width: stage >= 1 ? geo.size.width : 0)
-                        }
-                    }
+                Image("Logo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 176)
+                    .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    .shadow(color: .black.opacity(0.35), radius: 14, y: 8)
+                    // The emblem lands with a small bounce as the trail goes by.
+                    .scaleEffect(stage >= 1 ? 1 : 0.6)
+                    .opacity(stage >= 1 ? 1 : 0)
+                    .accessibilityLabel(Text(verbatim: "Porcupine"))
                     .accessibilityAddTraits(.isHeader)
                     .allowsHitTesting(false)
                 VStack(spacing: 4) {
