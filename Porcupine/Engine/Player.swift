@@ -139,7 +139,8 @@ extension GameWorld {
         // Positive when the surface climbs in the +t direction.
         let slope = t.y
         // Inside a loop the climb costs little, so a full run on level ground is enough to go round.
-        let ease = terrain.segments[player.groundSegment].loop >= 0 ? Tuning.loopClimbEase : 1
+        let inLoop = terrain.segments[player.groundSegment].loop >= 0
+        let ease = inLoop ? Tuning.loopClimbEase : 1
         if player.curl == .roll {
             // Rolling friction only bites on near-level ground; on slopes and loops the incline decides.
             if n.y > Tuning.rollFrictionNormalY { gs = approach(gs, 0, Tuning.rollFriction * grip * dt) }
@@ -159,7 +160,8 @@ extension GameWorld {
                     gs += dir * Tuning.brake * grip * dt
                 } else if abs(gs) < Tuning.maxRunFlat {
                     // Legs alone reach less speed on a climb, so carrying momentum into a hill matters.
-                    let climb = max(0, slope * dir)
+                    // Inside a loop his legs carry him all the way round: nobody gets stuck at the bottom of one.
+                    let climb = inLoop ? 0 : max(0, slope * dir)
                     let cap = Tuning.maxRunFlat * (1 - Tuning.climbPenalty * climb)
                     if abs(gs) < cap {
                         gs = dir * min(abs(gs) + Tuning.groundAccel * (0.5 + 0.5 * grip) * dt, cap)
@@ -167,7 +169,7 @@ extension GameWorld {
                 } else if abs(slope) < 0.08 {
                     gs = approach(gs, dir * Tuning.maxRunFlat, Tuning.overspeedDrag * dt)
                 }
-                gs -= Tuning.slopeRun * slope * dt * (gs * slope > 0 ? ease : 1)
+                gs -= Tuning.slopeRun * slope * dt * (gs * slope > 0 ? (inLoop && dir * gs > 0 ? 0 : ease) : 1)
             } else {
                 // Friction fades on steeper ground so Pico slides instead of creeping.
                 let fr = n.y > 0 ? Tuning.friction * grip * max(0, 1 - abs(slope) * 1.6) : 0

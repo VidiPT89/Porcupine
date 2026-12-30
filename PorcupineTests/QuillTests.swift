@@ -188,6 +188,22 @@ final class QuillTests: XCTestCase {
         }
     }
 
+    func testHintsNameWhatLiesAhead() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 100
+        w.settleOnGround()
+        XCTAssertNil(w.hintAhead(), "nothing near yet")
+        w.player.pos.x = 450
+        XCTAssertEqual(w.hintAhead(), .ring)
+        w.player.pos.x = 900
+        XCTAssertNil(w.hintAhead(), "a ring behind him is not worth a word")
+
+        var c = GameWorld(level: corkRoom())
+        c.player.pos.x = 400
+        c.settleOnGround()
+        XCTAssertEqual(c.hintAhead(), .climb)
+    }
+
     func testHoldingDownPassesUnderARing() {
         var w = GameWorld(level: hookRoom())
         w.player.pos.x = 520
@@ -286,16 +302,21 @@ final class QuillTests: XCTestCase {
         }
     }
 
-    func testASlowWalkStillFallsOutOfALoop() {
+    func testPushingForwardGoesRoundALoopFromAStandstill() {
         let level = Rooms.build { b in
-            b.flat(140)
+            b.flat(400)
             b.loop(radius: 96)
             b.flat(900)
         }
-        var w = GameWorld(level: level)
-        w.player.pos.x = 130
-        w.settleOnGround()
-        XCTAssertFalse(w.run(right, until: { $0.player.pos.x > 140 + 240 + 100 }, limit: 2.5), "a loop still asks for some speed")
+        let centre = level.loops[0].center.x
+        // From the foot of the loop, from its very bottom and from part of the way up the far side.
+        for offset in [-110.0, -40.0, 0.0, 40.0] {
+            var w = GameWorld(level: level)
+            w.player.pos = Vec2(centre + offset, 40)
+            w.settleOnGround()
+            XCTAssertTrue(w.run(right, until: { $0.player.grounded && $0.player.pos.x > centre + 300 }, limit: 6),
+                          "starting \(Int(offset)) from the middle of the loop, pushing right must get round and out")
+        }
     }
 
     func testStoneCannotBeGripped() {
