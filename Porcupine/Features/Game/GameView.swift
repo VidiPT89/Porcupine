@@ -30,6 +30,8 @@ final class GameSession: GameSceneDelegate {
     var metres = 0
     /// Gap to the ghost at the last checkpoint, shown for a moment.
     var split: Double?
+    /// A word of advice about what Pico is coming up to.
+    var hint: Hint?
 
     @ObservationIgnored var onFinish: ((GameScene) -> Void)?
     @ObservationIgnored private var stepClock = 0.0
@@ -198,6 +200,10 @@ struct GameView: View {
                 VStack {
                     Text(verbatim: note)
                         .font(.system(.headline, design: .rounded).monospacedDigit())
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .frame(maxWidth: 420)
+                        .fixedSize(horizontal: false, vertical: true)
                         .foregroundStyle(brand.text)
                         .padding(.horizontal, 14).padding(.vertical, 7)
                         .background(brand.surface.opacity(0.6), in: Capsule())
@@ -243,6 +249,7 @@ struct GameView: View {
             input.onPause = nil
             session.onFinish = nil
             scene?.onSplit = nil
+            scene?.onHint = nil
             session.abandoned = true
             AudioEngine.shared.setDucked(false)
         }
@@ -317,7 +324,16 @@ struct GameView: View {
         }
     }
 
+    /// Hints belong to the Adventure and the Training room, not to runs against the clock.
+    private var isLearning: Bool {
+        switch mode {
+        case .adventure, .training: return true
+        default: return false
+        }
+    }
+
     private var runNote: String? {
+        if let hint = session.hint { return app.t(hint == .ring ? .hintRing : .hintClimb) }
         if isEndless { return app.t(.metres, session.metres) }
         if case .rush(let stage) = mode { return app.t(.rushStage, stage + 1, BossSpec.kinds.count) }
         if let gap = session.split {
@@ -402,6 +418,15 @@ struct GameView: View {
             withAnimation { current.split = gap }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak current] in
                 if current?.split == gap { withAnimation { current?.split = nil } }
+            }
+        }
+        scene?.onHint = { [weak current] hint in
+            // Each hint is given once, the first time Pico meets the thing it is about.
+            guard let current, isLearning, !app.prefs.seenHints.contains(hint.rawValue) else { return }
+            app.prefs.seenHints.append(hint.rawValue)
+            withAnimation { current.hint = hint }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak current] in
+                if current?.hint == hint { withAnimation { current?.hint = nil } }
             }
         }
     }

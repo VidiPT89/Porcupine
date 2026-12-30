@@ -47,6 +47,7 @@
 		7D146FAF7FB43120640948AC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3560A0296F3AF3F64C90E70 /* SettingsView.swift */; };
 		7F9F77A1F76D67CF692FA1F2 /* RulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2FCE695B9350157FB1371B8 /* RulesTests.swift */; };
 		809137BE8059C9111D3B3A4C /* Terrain.swift in Sources */ = {isa = PBXBuildFile; fileRef = F315933A9D0EC1D814DB7484 /* Terrain.swift */; };
+		86F48C36DD6F87B6F9B5CE91 /* Hints.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21903ECCD94FBF750CAF9F49 /* Hints.swift */; };
 		8DEB9CA01DFE46B703867053 /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 702C2A8DE92D60C797C571E5 /* CameraModel.swift */; };
 		8EEC4B52871B92E9A4E45818 /* CorkPlains.swift in Sources */ = {isa = PBXBuildFile; fileRef = C96D50D643083DE20703ECC1 /* CorkPlains.swift */; };
 		905C6E5A7958BCB4CFBBB172 /* LevelSolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = C93331B196682E557BC0B102 /* LevelSolver.swift */; };
@@ -108,6 +109,7 @@
 		189FD863D3A3F0BB3D033E57 /* BossTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossTests.swift; sourceTree = "<group>"; };
 		1EA61E2FB26FB84C424BDC86 /* PorcupineTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = PorcupineTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		1F441462CDE2B36BB2FDF1A9 /* ModeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModeTests.swift; sourceTree = "<group>"; };
+		21903ECCD94FBF750CAF9F49 /* Hints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Hints.swift; sourceTree = "<group>"; };
 		25C3F9D08F535CAE5D3B1448 /* BossNode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BossNode.swift; sourceTree = "<group>"; };
 		28D6732D5F6EB1BF1A171E3E /* Vec2.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Vec2.swift; sourceTree = "<group>"; };
 		2DF0B566FE85753E07CADB43 /* Enemies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Enemies.swift; sourceTree = "<group>"; };
@@ -422,6 +424,7 @@
 				3C052F1BEA409973A3825067 /* Boss.swift */,
 				702C2A8DE92D60C797C571E5 /* CameraModel.swift */,
 				2DF0B566FE85753E07CADB43 /* Enemies.swift */,
+				21903ECCD94FBF750CAF9F49 /* Hints.swift */,
 				9EEF0F38E6C085BB477DAB9F /* Input.swift */,
 				600685A546D2C823CD47F8BD /* Player.swift */,
 				E124B9C33E22151E1B191041 /* Results.swift */,
@@ -601,6 +604,7 @@
 				E33782866F5048A6244271E2 /* GlassSaltpans.swift in Sources */,
 				A69CDD6D40EB822817D003BD /* GreatLantern.swift in Sources */,
 				7719D4D6D8E1E6F7CA8DFCCC /* Haptics.swift in Sources */,
+				86F48C36DD6F87B6F9B5CE91 /* Hints.swift in Sources */,
 				70A612C6FC5D8EFB5B0C924B /* HomeView.swift in Sources */,
 				45DE0E898897538471D1F366 /* Input.swift in Sources */,
 				ED7D9C6C7A1E8C8498030BE3 /* InputController.swift in Sources */,

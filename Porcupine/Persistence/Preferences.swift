@@ -45,6 +45,8 @@ struct Preferences: Codable, Equatable {
     var showGhost = true
     /// The moves have been shown once, before the first level.
     var seenMoves = false
+    /// The hints already given inside a level; each is given once.
+    var seenHints: [String] = []
 
     /// True when the run should stay out of the records.
     var assisted: Bool { gameSpeed < 0.999 || invincible || easyJumps }
@@ -68,6 +70,7 @@ struct Preferences: Codable, Equatable {
         showGhost = (try? c.decode(Bool.self, forKey: .showGhost)) ?? true
         easyJumps = (try? c.decode(Bool.self, forKey: .easyJumps)) ?? false
         seenMoves = (try? c.decode(Bool.self, forKey: .seenMoves)) ?? false
+        seenHints = (try? c.decode([String].self, forKey: .seenHints)) ?? []
     }
 
     static let key = "preferences"

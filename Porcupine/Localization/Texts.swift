@@ -66,6 +66,7 @@ enum L: String, CaseIterable {
     case howToPlay, gotIt
     case moveRun, moveRunHint, moveJump, moveJumpHint, moveRoll, moveRollHint
     case moveDash, moveDashHint, moveClimb, moveClimbHint, moveQuill, moveQuillHint, moveRing, moveRingHint
+    case hintRing, hintClimb
 }
 
 enum Texts {
@@ -401,6 +402,8 @@ enum Texts {
         .moveClimbHint: "Salta contra madeira ou cortiça para te agarrares. Salta outra vez para passar à parede do outro lado.",
         .moveQuill: "Espinhos",
         .moveRing: "Argolas",
+        .hintRing: "Salta para a argola. Toca no salto para passares à seguinte.",
+        .hintClimb: "Salta contra a parede e volta a saltar para trepar.",
         .moveRingHint: "Salta para perto de uma argola e o Pico prende-se sozinho. Toca no salto para te largares em direção à seguinte.",
         .moveQuillHint: "No ar, o botão dos espinhos solta um impulso que afasta as engenhocas.",
     ]
@@ -675,6 +678,8 @@ enum Texts {
         .moveClimbHint: "Jump into wood or cork to grip it. Jump again to kick over to the wall on the other side.",
         .moveQuill: "Quills",
         .moveRing: "Rings",
+        .hintRing: "Jump to the ring. Tap jump to move on to the next one.",
+        .hintClimb: "Jump into the wall, then jump again to climb.",
         .moveRingHint: "Jump close to a ring and Pico catches it by himself. Tap jump to let go towards the next one.",
         .moveQuillHint: "In the air, the quill button lets out a burst that knocks contraptions away.",
     ]

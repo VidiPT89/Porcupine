@@ -38,6 +38,9 @@ final class GameScene: SKScene {
     private(set) var splits: [Double] = []
     /// Called at a checkpoint with the gap to the ghost: negative when ahead.
     var onSplit: ((Double) -> Void)?
+    /// Called when Pico comes up to something worth a word of advice.
+    var onHint: ((Hint) -> Void)?
+    private var lastHint: Hint?
     private var ghostWorld: GameWorld?
     private var ghostFrames: [InputFrame] = []
     private var ghostPrevious = Vec2.zero
@@ -419,6 +422,11 @@ final class GameScene: SKScene {
             for e in world.events { handle(e) }
         }
         if steps == 16 { accumulator = 0 }
+        if steps > 0, world.tick % 30 < steps, onHint != nil {
+            let hint = world.hintAhead()
+            if let hint, hint != lastHint { onHint?(hint) }
+            lastHint = hint
+        }
         render(alpha: accumulator / Tuning.dt, dt: CGFloat(frameDt))
         feedback?.gameSceneDidUpdate(self)
     }
