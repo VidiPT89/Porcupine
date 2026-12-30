@@ -377,6 +377,10 @@ struct GameView: View {
             showMoves = true
         }
         #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if let i = arguments.firstIndex(of: "-at"), i + 1 < arguments.count, let x = Double(arguments[i + 1]) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { s.debugPlace(x: x) }
+        }
         if ProcessInfo.processInfo.arguments.contains("-warp") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { s.debugWarpToGoal(felled: ProcessInfo.processInfo.arguments.contains("-felled")) }
         }

@@ -169,6 +169,19 @@ final class GameScene: SKScene {
         previous = world.player
         cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
     }
+
+    /// Drops Pico at a point along the level, to look at one piece of it without playing up to it.
+    func debugPlace(x: Double) {
+        world.player.pos = Vec2(x, world.level.bounds.maxY - 340)
+        if let floor = world.terrain.raycast(from: world.player.pos, dir: Vec2(0, -1), maxDistance: 4000, view: world.view,
+                                             accept: { $0.n.y > 0.5 }) {
+            world.player.pos = floor.point + Vec2(0, Tuning.bodyRadius + 2)
+        }
+        world.player.grounded = false
+        world.player.vel = .zero
+        previous = world.player
+        cameraModel.snap(to: world.player, bounds: world.level.bounds, aspect: aspect)
+    }
     #endif
 
     /// Replays the inputs of an interrupted run, so that it carries on from where it stopped.
