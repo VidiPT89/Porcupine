@@ -4,7 +4,7 @@ import Foundation
 /// A few are variables so the debug tuning panel can change them while playing; release builds never write them.
 enum Tuning {
     /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
-    static let engineVersion = 5
+    static let engineVersion = 6
 
     // MARK: Time and scale
     static let stepRate = 120.0
@@ -64,6 +64,15 @@ enum Tuning {
     static let hookReleaseBoost = 1.06
     static let hookCooldown = 0.3
     static let hookMinSwing = 0.22
+    /// Jumping this close to a ring is enough to catch it, without the quill button.
+    static let autoHookRange = 125.0
+    /// Letting go of a ring with another one this close ahead throws Pico towards it.
+    static let hookChainReach = 400.0
+    static let hookChainSpeed = 440.0
+    /// The throw aims this far below the next ring, well inside its catching range.
+    static let hookChainDrop = 70.0
+    /// Letting go of a ring while pushing a way always sends Pico at least this fast that way and upwards.
+    static let hookLeap = Vec2(400, 400)
     static let gripTime = 1.2
     static let gripReach = 7.0
     /// Gripping without the button: how close the wall must be, how fast Pico must be closing on it, and how long after leaving the ground.

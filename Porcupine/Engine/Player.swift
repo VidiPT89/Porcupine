@@ -78,6 +78,7 @@ extension GameWorld {
         player.burstUsed = false
         player.airJumpUsed = false
         player.gripChain = -1
+        player.hookSkip = -1
         player.coyote = Tuning.coyoteTime * (options.easyJumps ? Tuning.easyJumpFactor : 1)
 
         if player.crouching {
@@ -289,6 +290,7 @@ extension GameWorld {
         player.airTime += dt
         player.coyote = max(0, player.coyote - dt)
         if autoGrip(input) { return }
+        if autoHook(input) { return }
 
         let mx = player.controlLock > 0 ? 0 : input.moveX
         if mx != 0 {
@@ -423,27 +425,13 @@ extension GameWorld {
             return true
         }
         guard buffered else { return false }
-        if player.hookCooldown <= 0, let h = findHook() {
-            let hp = level.hooks[h]
-            let d = player.pos - hp
-            player.hooked = true
-            player.hookTime = 0
-            player.hookIndex = h
-            player.rope = clamp(d.length, Tuning.hookMinRope, Tuning.hookRange)
-            // Keep the speed and turn it along the swing.
-            let radial = d.normalized
-            var tangent = radial.left
-            let along = player.vel.dot(tangent)
-            if along < 0 || (along == 0 && Double(player.facing) * tangent.x < 0) { tangent = -tangent }
-            player.vel = tangent * max(player.vel.length, 300)
-            player.curl = .none
-            player.jumping = false
-            emit(.hookAttach(hp))
+        if player.hookCooldown <= 0, let h = findHook(range: Tuning.hookRange, skip: -1) {
+            hook(h, held: true)
             return true
         }
         // A press just before reaching a wall or ring is kept for it instead of being spent on a burst.
         guard pressed else { return false }
-        if findGripWall(reach: 44) != nil || findHook() != nil { return false }
+        if findGripWall(reach: 44) != nil || findHook(range: Tuning.hookRange, skip: -1) != nil { return false }
         if player.burstUsed { return false }
         if player.quills < 2 {
             emit(.burstDenied)
@@ -514,18 +502,45 @@ extension GameWorld {
     }
 
     /// Nearest ring in range, preferring the ones ahead of the movement.
-    func findHook() -> Int? {
+    private mutating func hook(_ h: Int, held: Bool) {
+        let hp = level.hooks[h]
+        let d = player.pos - hp
+        player.hooked = true
+        player.hookHeld = held
+        player.hookTime = 0
+        player.hookIndex = h
+        player.rope = clamp(d.length, Tuning.hookMinRope, Tuning.hookRange)
+        // Keep the speed and turn it along the swing.
+        let radial = d.normalized
+        var tangent = radial.left
+        let along = player.vel.dot(tangent)
+        if along < 0 || (along == 0 && Double(player.facing) * tangent.x < 0) { tangent = -tangent }
+        player.vel = tangent * max(player.vel.length, 300)
+        player.curl = .none
+        player.jumping = false
+        emit(.hookAttach(hp))
+    }
+
+    /// Jumping up to a ring catches it. Pico then hangs on by himself until jump lets go.
+    private mutating func autoHook(_ input: InputFrame) -> Bool {
+        guard player.airTime > Tuning.autoGripDelay, !input.down, player.hookCooldown <= 0,
+              let h = findHook(range: Tuning.autoHookRange, skip: player.hookSkip) else { return false }
+        hook(h, held: input.quill)
+        return true
+    }
+
+    func findHook(range: Double, skip: Int) -> Int? {
         let p = player.pos
         var dir = player.vel.x
         if abs(dir) < 20 { dir = Double(player.facing) }
         var best: Int?
         var bestScore = Double.infinity
-        for (i, h) in level.hooks.enumerated() {
+        for (i, h) in level.hooks.enumerated() where i != skip {
             let dx = h.x - p.x
-            if abs(dx) > Tuning.hookRange { continue }
+            if abs(dx) > range { continue }
             let d = h - p
             let dist = d.length
-            if dist > Tuning.hookRange || d.y < -16 || dist < 24 { continue }
+            if dist > range || d.y < -16 || dist < 24 { continue }
             let score = dist + (dx * dir < 0 ? 90 : 0)
             if score < bestScore {
                 bestScore = score
@@ -535,25 +550,53 @@ extension GameWorld {
         return best
     }
 
+    /// The velocity that carries Pico from the ring he is letting go of to the next one ahead, if there is one
+    /// close enough. Crossing a row of rings then asks for a press at each ring, not for perfect timing.
+    private func throwToNextRing(from index: Int, _ input: InputFrame) -> Vec2? {
+        let side = input.moveX != 0 ? Double(input.moveX) : sign(player.vel.x)
+        guard side != 0 else { return nil }
+        var target: Vec2?
+        for (i, h) in level.hooks.enumerated() where i != index {
+            let ahead = (h.x - player.pos.x) * side
+            guard ahead > 60, ahead < Tuning.hookChainReach, abs(h.y - level.hooks[index].y) < 160 else { continue }
+            if target == nil || ahead < (target!.x - player.pos.x) * side { target = h }
+        }
+        guard let target else { return nil }
+        let aim = target + Vec2(0, -Tuning.hookChainDrop)
+        let time = abs(aim.x - player.pos.x) / Tuning.hookChainSpeed
+        return Vec2(side * Tuning.hookChainSpeed, (aim.y - player.pos.y) / time + 0.5 * Tuning.gravity * time)
+    }
+
     private mutating func hookStep(_ input: InputFrame, jumpPressed: Bool) {
         let dt = Tuning.dt
         let hp = level.hooks[player.hookIndex]
-        if !input.quill || jumpPressed {
+        if input.quill { player.hookHeld = true }
+        if (player.hookHeld && !input.quill) || jumpPressed {
             player.hooked = false
+            player.hookSkip = player.hookIndex
             var v = player.vel * Tuning.hookReleaseBoost
             if jumpPressed { v.y += 150 }
             let s = v.length
             if s > Tuning.maxRoll { v = v * (Tuning.maxRoll / s) }
+            let thrown = throwToNextRing(from: player.hookIndex, input)
+            if let thrown {
+                v = thrown
+            } else if input.moveX != 0 {
+                // Off the last ring a badly timed press still leaps the way he is pushing.
+                let side = Double(input.moveX)
+                v.x = side * max(v.x * side, Tuning.hookLeap.x)
+                v.y = max(v.y, Tuning.hookLeap.y)
+            }
             player.vel = v
             player.curl = .jump
             player.jumpBuffer = 0
             player.coyote = 0
-            player.hookCooldown = Tuning.hookCooldown
+            player.hookCooldown = thrown == nil ? Tuning.hookCooldown : 0.12
             // Only a real swing earns flow and a fresh burst; quick taps on a ring earn nothing.
             if player.hookTime >= Tuning.hookMinSwing {
                 player.burstUsed = false
                 addFlow(0.3)
-            } else {
+            } else if thrown == nil {
                 player.vel = v * (1 / Tuning.hookReleaseBoost)
             }
             emit(.hookRelease)

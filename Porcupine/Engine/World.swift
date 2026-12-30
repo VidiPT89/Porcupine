@@ -31,6 +31,10 @@ struct PlayerState: Hashable {
     var gripNormal = Vec2.zero
     /// Chain last gripped. It cannot be gripped again before landing or gripping another one.
     var gripChain = -1
+    /// The quill button is holding the ring: letting go of it lets go of the ring.
+    var hookHeld = false
+    /// The ring Pico last let go of, which does not catch him again until he lands.
+    var hookSkip = -1
     var hooked = false
     var hookIndex = -1
     var rope = 0.0

@@ -18,7 +18,7 @@ final class QuillTests: XCTestCase {
         w.player.pos.x = 520
         w.settleOnGround()
         w.player.gs = 340
-        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.25)
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.17)
         XCTAssertFalse(w.player.hooked)
         w.step(InputFrame(moveX: 1, quill: true))
         w.step(InputFrame(moveX: 1, quill: true))
@@ -44,7 +44,7 @@ final class QuillTests: XCTestCase {
         let speed = w.player.vel.length
         w.step(InputFrame(moveX: 1))
         XCTAssertFalse(w.player.hooked)
-        XCTAssertGreaterThan(w.player.vel.length, speed * 0.98)
+        XCTAssertGreaterThan(w.player.vel.length, min(speed, Tuning.maxRoll) * 0.98)
         XCTAssertGreaterThan(w.player.vel.x, 150)
     }
 
@@ -68,9 +68,9 @@ final class QuillTests: XCTestCase {
         w.player.pos = Vec2(705, 80)
         w.player.grounded = false
         w.player.vel = Vec2(300, 0)
-        XCTAssertEqual(w.findHook(), 1, "moving right picks the ring ahead even though the other is slightly nearer")
+        XCTAssertEqual(w.findHook(range: Tuning.hookRange, skip: -1), 1, "moving right picks the ring ahead even though the other is slightly nearer")
         w.player.vel = Vec2(-300, 0)
-        XCTAssertEqual(w.findHook(), 0)
+        XCTAssertEqual(w.findHook(range: Tuning.hookRange, skip: -1), 0)
     }
 
     private func corkRoom() -> LevelData {
@@ -130,6 +130,72 @@ final class QuillTests: XCTestCase {
         w.settleOnGround()
         w.run(InputFrame(moveX: 1, jump: true), seconds: 0.6)
         XCTAssertFalse(w.player.isGripping)
+    }
+
+    func testJumpingUpToARingCatchesItWithoutTheQuillButton() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 520
+        w.settleOnGround()
+        w.player.gs = 340
+        w.run(InputFrame(moveX: 1, jump: true), until: { $0.player.hooked }, limit: 1)
+        XCTAssertTrue(w.player.hooked, "a jump towards the ring is enough")
+        // Nothing held: he stays on the ring.
+        w.run(idle, seconds: 1.5)
+        XCTAssertTrue(w.player.hooked)
+        // Jump lets go, and the same ring does not catch him again on the way down.
+        w.step(InputFrame(jump: true))
+        XCTAssertFalse(w.player.hooked)
+        w.run(idle, until: { $0.player.grounded }, limit: 3)
+        XCTAssertTrue(w.player.grounded)
+    }
+
+    /// The rows of rings over a drop, played the simple way: run, jump near the lip, and press jump
+    /// on each ring with no sense of timing at all.
+    func testARowOfRingsIsCrossedWithoutTiming() {
+        for id in ["ridge-2", "tiles-2"] {
+            let level = LevelCatalog.level(id)!
+            let rings = level.hooks
+            for release in [10.0, 40.0, 70.0, 100.0, -1.0] {
+                for back in stride(from: 40.0, through: 340.0, by: 30.0) {
+                    var w = GameWorld(level: level)
+                    let floor = w.terrain.raycast(from: Vec2(rings[0].x - 420, rings[0].y + 600), dir: Vec2(0, -1), maxDistance: 5000,
+                                                  view: w.view, accept: { $0.n.y > 0.5 })!
+                    w.player.pos = floor.point + Vec2(0, 20)
+                    w.settleOnGround()
+                    w.player.gs = 340
+                    var crossed = false
+                    for _ in 0..<(14 * 120) {
+                        var frame = InputFrame(moveX: 1)
+                        if !w.player.hooked && w.player.grounded && w.player.pos.x >= rings[0].x - back && w.player.pos.x < rings.last!.x {
+                            frame.jump = true
+                        }
+                        if !w.player.hooked && !w.player.grounded && w.player.vel.y > 0 { frame.jump = true }
+                        if w.player.hooked {
+                            let ring = rings[w.player.hookIndex]
+                            if release >= 0 {
+                                if w.player.vel.x > 0 && w.player.pos.x > ring.x + release { frame.jump = true }
+                            } else if w.player.hookTime > 0.3 && Int(w.player.hookTime * 120) % 90 == 0 {
+                                frame.jump = true
+                            }
+                        }
+                        w.step(frame)
+                        if w.player.grounded && w.player.pos.x > rings.last!.x + 150 { crossed = true; break }
+                        if w.player.pos.y < level.killY + 50 { break }
+                    }
+                    XCTAssertTrue(crossed, "\(id): jumping \(Int(back)) before the first ring, letting go at \(Int(release))")
+                }
+            }
+        }
+    }
+
+    func testHoldingDownPassesUnderARing() {
+        var w = GameWorld(level: hookRoom())
+        w.player.pos.x = 520
+        w.settleOnGround()
+        w.player.gs = 340
+        w.run(InputFrame(moveX: 1, jump: true), seconds: 0.05)
+        w.run(InputFrame(moveX: 1, down: true), seconds: 1.2)
+        XCTAssertFalse(w.player.hooked)
     }
 
     func testAWoodenWallLowEnoughToJumpIsJumpedNotGripped() {
