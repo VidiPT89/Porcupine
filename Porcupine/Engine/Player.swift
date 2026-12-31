@@ -407,7 +407,8 @@ extension GameWorld {
         player.grounded = true
         player.normal = seg.n
         player.groundSegment = index
-        player.gs = player.vel.dot(seg.n.right)
+        // The ground never carries more than a full roll, however hard he comes down on it.
+        player.gs = clamp(player.vel.dot(seg.n.right), -Tuning.maxRoll, Tuning.maxRoll)
         player.vel = seg.n.right * player.gs
         player.jumping = false
         player.hooked = false

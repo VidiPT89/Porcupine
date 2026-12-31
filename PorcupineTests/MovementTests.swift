@@ -268,4 +268,23 @@ final class MovementTests: XCTestCase {
         XCTAssertLessThan(grass.player.gs, 150)
         XCTAssertGreaterThan(glass.player.gs, 250)
     }
+
+    /// Jumping the instant he lands turned the speed of every fall into ground speed, without the
+    /// limit the ground itself keeps, so hopping down a long slope went far faster than rolling it.
+    func testHoppingDownASlopeIsNoFasterThanRollingIt() {
+        let level = Rooms.build { b in
+            b.flat(300)
+            b.slope(6000, -3000)
+            b.flat(600)
+        }
+        var w = GameWorld(level: level)
+        w.player.pos.x = 100
+        w.settleOnGround()
+        var fastest = 0.0
+        for i in 0..<(10 * 120) where w.player.pos.x < 6000 {
+            w.step(InputFrame(moveX: 1, jump: i % 4 < 2))
+            fastest = max(fastest, w.player.vel.x)
+        }
+        XCTAssertLessThan(fastest, Tuning.maxRoll * 1.5)
+    }
 }
