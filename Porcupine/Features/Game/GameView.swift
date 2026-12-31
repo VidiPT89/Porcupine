@@ -187,9 +187,11 @@ struct GameView: View {
             }
             if !input.controllerConnected && session.result == nil {
                 TouchControlsView(input: input, brand: brand)
+                    .largeScreen()
                     .zIndex(1)
             }
             HUDView(session: session, brand: brand, showTimer: app.prefs.showTimer) { pause() }
+                .largeScreen()
             titleBanner(brand)
                 .zIndex(2)
                 .opacity(session.result == nil ? 1 : 0)
@@ -213,6 +215,7 @@ struct GameView: View {
                         .padding(.top, isRush ? 112 : 60)
                     Spacer()
                 }
+                .largeScreen()
                 .allowsHitTesting(false)
                 .zIndex(2)
                 .transition(.opacity)
