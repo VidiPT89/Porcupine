@@ -188,6 +188,26 @@ final class QuillTests: XCTestCase {
         }
     }
 
+    /// On the ramp down to a low bridge, with the speed of the descent, a jump used to be a hop
+    /// that bounced off the bridge: the run downhill took the height out of it, every time.
+    func testAJumpOffADownhillRunStillClearsALowBridge() {
+        let level = Rooms.build { b in
+            b.flat(600)
+            Pieces.underpass(&b, bridge: .wood)
+            b.flat(600)
+        }
+        for back in [20.0, 35.0, 50.0] {
+            var w = GameWorld(level: level)
+            w.player.pos = Vec2(600 + 120 - back, 0)
+            w.settleOnGround()
+            w.player.gs = 220
+            let onTop = w.run(InputFrame(moveX: 1, jump: true), until: {
+                $0.player.grounded && $0.player.pos.y > -10 && $0.player.pos.x > 720 && $0.player.pos.x < 1300
+            }, limit: 2)
+            XCTAssertTrue(onTop, "jumping \(Int(back)) before the bridge must land on top of it")
+        }
+    }
+
     func testHintsNameWhatLiesAhead() {
         var w = GameWorld(level: hookRoom())
         w.player.pos.x = 100

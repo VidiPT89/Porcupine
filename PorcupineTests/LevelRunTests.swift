@@ -59,16 +59,27 @@ final class LevelRunTests: XCTestCase {
             var w = GameWorld(level: level)
             var last = 0
             var longest = 0
+            var fightBegan: Int?
             for f in RunCodec.decode(run) {
                 w.step(f)
                 if w.events.contains(where: { if case .checkpoint = $0 { return true } else { return false } }) {
                     longest = max(longest, w.tick - last)
                     last = w.tick
                 }
+                if fightBegan == nil, w.events.contains(where: { if case .bossPhase = $0 { return true } else { return false } }) {
+                    fightBegan = w.tick
+                }
                 if w.finished { break }
             }
-            longest = max(longest, w.tick - last)
+            // A showdown is one piece from the checkpoint at its door to the end, so it is judged
+            // on its own: the trail must stay short between checkpoints, the fight may last longer.
+            if level.boss == nil { longest = max(longest, w.tick - last) }
             XCTAssertLessThan(Double(longest) * Tuning.dt, 40, "\(info.id) has a stretch without a checkpoint")
+            if level.boss != nil {
+                let walk = Double((fightBegan ?? w.tick) - last) * Tuning.dt
+                XCTAssertLessThan(walk, 3, "the last checkpoint of \(info.id) must stand at the door of its showdown")
+                XCTAssertLessThan(Double(w.tick - last) * Tuning.dt, 60, "the showdown of \(info.id) drags on")
+            }
         }
     }
 

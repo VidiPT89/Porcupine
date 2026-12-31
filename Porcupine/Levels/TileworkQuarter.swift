@@ -67,7 +67,7 @@ enum TileworkQuarter {
         b.hill(300, 50)
         b.flat(400)
         b.chestnutsOnGround(from: b.x - 240, to: b.x - 20)
-        return b.finish(parTime: 23)
+        return b.finish(parTime: 26)
     }
 
     /// Over the rooftops: washing lines, chimneys and rings between the houses.

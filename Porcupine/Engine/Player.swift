@@ -127,6 +127,7 @@ extension GameWorld {
             player.crouching = false
             player.charge = 0
             player.vel = t * gs + n * Tuning.jumpSpeed
+            if n.y > 0.5 { player.vel.y = max(player.vel.y, Tuning.jumpSpeed * Tuning.minJumpShare) }
             player.pos += n * 0.5
             leaveGround()
             player.coyote = 0

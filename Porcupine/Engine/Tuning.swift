@@ -4,7 +4,7 @@ import Foundation
 /// A few are variables so the debug tuning panel can change them while playing; release builds never write them.
 enum Tuning {
     /// Bumped whenever a change alters simulation results; stored ghosts from other versions are discarded.
-    static let engineVersion = 7
+    static let engineVersion = 8
 
     // MARK: Time and scale
     static let stepRate = 120.0
@@ -78,6 +78,9 @@ enum Tuning {
     /// Gripping without the button: how close the wall must be, how fast Pico must be closing on it, and how long after leaving the ground.
     /// Shortest time between two presses of jump that each wind the dash.
     static let dashWindGap = 0.12
+    /// A jump off sloping ground always rises with at least this share of the full jump speed,
+    /// so running downhill never turns a jump into a hop.
+    static let minJumpShare = 0.8
     static let autoGripReach = 5.0
     static let autoGripSpeed = 30.0
     static let autoGripDelay = 0.06
