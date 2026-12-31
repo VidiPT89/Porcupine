@@ -588,6 +588,7 @@ struct GameView: View {
                 }
                 .frame(width: 300)
             }
+            .largeScreen()
         }
         #if DEBUG
         .sheet(isPresented: $showTuning) { TuningPanel() }

@@ -9,17 +9,17 @@ struct RootView: View {
         ZStack {
             switch app.route {
             case .splash:
-                SplashView().transition(.opacity)
+                SplashView().largeScreen().transition(.opacity)
             case .home:
-                HomeView().transition(.screen)
+                HomeView().largeScreen().transition(.screen)
             case .map:
-                MapView().transition(.screen)
+                MapView().largeScreen().transition(.screen)
             case .modes:
-                ModesView().transition(.screen)
+                ModesView().largeScreen().transition(.screen)
             case .collection:
-                CollectionView().transition(.screen)
+                CollectionView().largeScreen().transition(.screen)
             case .records:
-                RecordsView().transition(.screen)
+                RecordsView().largeScreen().transition(.screen)
             case .story(let id):
                 StoryView(id: id).id(id).transition(.opacity)
             case .game(let mode):
@@ -39,6 +39,7 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: $app.showSettings) {
             SettingsView()
+                .largeScreen()
                 .environment(app)
                 .preferredColorScheme(app.colorScheme)
                 .environment(\.locale, app.locale)

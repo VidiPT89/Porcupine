@@ -46,6 +46,7 @@ struct MovesView: View {
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 10)
+            .largeScreen()
         }
         .accessibilityAddTraits(.isModal)
     }

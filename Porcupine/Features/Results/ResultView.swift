@@ -139,6 +139,7 @@ struct ResultView: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .padding(20)
+            .largeScreen()
             if celebrates && !reduceMotion {
                 Celebration(colours: [brand.accent, brand.primary, Color(hex: 0xFFE9B0), .white])
                     .allowsHitTesting(false)
