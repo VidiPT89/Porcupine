@@ -12,9 +12,13 @@ struct RecordsView: View {
             MenuBackdrop()
             VStack(spacing: 10) {
                 ScreenHeader(title: app.t(.records), identifier: "records.back") {
-                    Text(verbatim: "\(save.achievements.count) / \(Achievements.all.count)")
-                        .font(.system(.headline, design: .rounded).monospacedDigit())
-                        .foregroundStyle(brand.text)
+                    HStack(spacing: 8) {
+                        Image(systemName: "rosette").foregroundStyle(brand.accent).accessibilityHidden(true)
+                        Text(verbatim: "\(save.achievements.count) / \(Achievements.all.count)")
+                            .font(.system(.headline, design: .rounded).monospacedDigit())
+                            .foregroundStyle(brand.text)
+                        ProgressBar(fraction: Double(save.achievements.count) / Double(Achievements.all.count), width: 60)
+                    }
                         .padding(.horizontal, 14).padding(.vertical, 8)
                         .glass(radius: 22, lift: 8)
                         .accessibilityLabel(Text(verbatim: "\(app.t(.achievements)): \(save.achievements.count) / \(Achievements.all.count)"))
@@ -24,11 +28,17 @@ struct RecordsView: View {
                         VStack(spacing: 12) {
                             Card(title: app.t(.records), icon: "trophy.fill") {
                                 ForEach(LevelCatalog.levels, id: \.id) { info in
-                                    let r = save.record(info.id)
-                                    line(Texts.levelName(info.id, app.language),
-                                         r.bestTime.map { Scoring.timeText($0) } ?? app.t(.noTime),
-                                         brand, note: r.medal == .none ? nil : Texts.medalName(r.medal, app.language))
+                                    if info.index == 0 {
+                                        Text(verbatim: Texts.worldName(info.world, app.language))
+                                            .font(.system(.caption, design: .rounded).weight(.heavy))
+                                            .textCase(.uppercase)
+                                            .foregroundStyle(brand.primary)
+                                            .padding(.top, info.world == 1 ? 0 : 6)
+                                            .accessibilityAddTraits(.isHeader)
+                                    }
+                                    levelLine(info, save.record(info.id), brand)
                                 }
+                                Divider().padding(.vertical, 2)
                                 line(app.t(.endlessRun), app.t(.metres, Int(save.stats.endlessBest)), brand)
                                 line(app.t(.showdownRush), save.stats.rushBest > 0 ? Scoring.timeText(save.stats.rushBest) : app.t(.noTime), brand)
                                 line(app.t(.statStreak), "\(save.daily.bestStreak)", brand)
@@ -59,6 +69,36 @@ struct RecordsView: View {
             .padding(.vertical, 12)
         }
         .onAppear { AudioEngine.shared.playMusic(.menu) }
+    }
+
+    /// One level: its number, its name, the Lumes lit there, the medal and the best time.
+    private func levelLine(_ info: LevelInfo, _ r: LevelRecord, _ brand: Brand) -> some View {
+        HStack(spacing: 8) {
+            Text(verbatim: "\(info.world)-\(info.index + 1)")
+                .font(.system(.caption, design: .rounded).weight(.heavy).monospacedDigit())
+                .foregroundStyle(r.completed ? brand.onPrimary : brand.secondaryText)
+                .frame(width: 34, height: 20)
+                .background(r.completed ? AnyShapeStyle(brand.primary) : AnyShapeStyle(brand.secondaryText.opacity(0.18)), in: Capsule())
+            Text(verbatim: Texts.levelName(info.id, app.language))
+                .font(.system(.subheadline, design: .rounded))
+                .foregroundStyle(r.completed ? brand.text : brand.secondaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            HStack(spacing: 1) {
+                ForEach(0..<3, id: \.self) { i in LumeIcon(lit: i < r.lumes, size: 11) }
+            }
+            MedalIcon(medal: r.medal, size: 15).frame(width: 20)
+            Text(verbatim: r.bestTime.map { Scoring.timeText($0) } ?? "–:––")
+                .font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
+                .foregroundStyle(r.bestTime == nil ? brand.secondaryText.opacity(0.7) : brand.text)
+                .frame(minWidth: 62, alignment: .trailing)
+        }
+        .frame(minHeight: 26)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(Texts.levelName(info.id, app.language)). \(app.t(.lumes)) \(r.lumes). "
+            + (r.medal == .none ? "" : "\(Texts.medalName(r.medal, app.language)). ")
+            + (r.bestTime.map { Scoring.timeText($0) } ?? app.t(.noTime))))
     }
 
     private func line(_ title: String, _ value: String, _ brand: Brand, note: String? = nil) -> some View {

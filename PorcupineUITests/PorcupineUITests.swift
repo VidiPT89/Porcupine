@@ -54,7 +54,7 @@ final class PorcupineUITests: XCTestCase {
     func testChangingTheLanguage() {
         app.launch()
         XCTAssertTrue(button("home.settings").waitForExistence(timeout: 10))
-        XCTAssertEqual(button("home.play").label, "Play")
+        XCTAssertEqual(button("home.play").label, "Play, 1-1  First Steps", "the button names the level it leads to")
         button("home.settings").tap()
         let portuguese = app.buttons["Português (PT-PT)"]
         XCTAssertTrue(portuguese.waitForExistence(timeout: 5))
@@ -62,7 +62,7 @@ final class PorcupineUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Definições"].waitForExistence(timeout: 3), "the screen changes language at once")
         button("settings.close").tap()
         XCTAssertTrue(button("home.play").waitForExistence(timeout: 5))
-        XCTAssertEqual(button("home.play").label, "Jogar")
+        XCTAssertEqual(button("home.play").label, "Jogar, 1-1  Primeiros Passos")
     }
 
     func testChangingTheAppearance() {

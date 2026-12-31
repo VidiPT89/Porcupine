@@ -49,6 +49,7 @@ struct HomeView: View {
                         Text(verbatim: "\(app.save.totalLumes) / \(LevelCatalog.levels.count * 3)")
                             .font(.system(.headline, design: .rounded).monospacedDigit())
                             .foregroundStyle(brand.text)
+                        ProgressBar(fraction: Double(app.save.totalLumes) / Double(LevelCatalog.levels.count * 3))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 5)
                     .glass(radius: 18, lift: 6)
@@ -61,7 +62,8 @@ struct HomeView: View {
                     if app.suspended != nil {
                         BigButton(title: app.t(.continueRun), icon: "arrow.uturn.forward", identifier: "home.continue") { app.continueRun() }
                     }
-                    BigButton(title: app.t(.play), icon: "play.fill", kind: .primary, identifier: "home.play") { play() }
+                    BigButton(title: app.t(.play), subtitle: nextLevel.map { "\($0.world)-\($0.index + 1)  \(Texts.levelName($0.id, app.language))" },
+                              icon: "play.fill", kind: .primary, identifier: "home.play") { play() }
                         .scaleEffect(breathing ? 1.03 : 1)
                     HStack(spacing: 10) {
                         TileButton(title: app.t(.dailyTrail), icon: "calendar", identifier: "home.daily") { app.go(.game(.daily(app.today))) }
@@ -107,9 +109,15 @@ struct HomeView: View {
         scene = s
     }
 
+    /// The first level of the adventure still to be finished.
+    private var nextLevel: LevelInfo? {
+        LevelCatalog.levels.first { !app.save.record($0.id).completed }
+    }
+
     private func play() {
         guard !leaving else { return }
         leaving = true
+        if let nextLevel { app.selectedLevel = nextLevel.id }
         // Pico wakes with a start before the map opens.
         scene?.asleep = false
         scene?.wake()

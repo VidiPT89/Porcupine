@@ -127,6 +127,12 @@ struct ModesView: View {
             app.go(.game(.timeTrial(info.id)))
         } label: {
             HStack(spacing: 10) {
+                Text(verbatim: "\(info.world)-\(info.index + 1)")
+                    .font(.system(.caption, design: .rounded).weight(.heavy).monospacedDigit())
+                    .foregroundStyle(brand.onPrimary)
+                    .frame(width: 36, height: 22)
+                    .background(brand.primary, in: Capsule())
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: Texts.levelName(info.id, app.language))
                         .font(.system(.headline, design: .rounded))
@@ -139,9 +145,9 @@ struct ModesView: View {
                 }
                 Spacer()
                 if record.medal != .none {
-                    Label { Text(verbatim: Texts.medalName(record.medal, app.language)) } icon: { Image(systemName: "medal.fill") }
+                    Label { Text(verbatim: Texts.medalName(record.medal, app.language)) } icon: { MedalIcon(medal: record.medal, size: 15) }
                         .font(.system(.caption, design: .rounded).weight(.bold))
-                        .foregroundStyle(brand.accent)
+                        .foregroundStyle(brand.secondaryText)
                 }
                 Image(systemName: "play.fill").foregroundStyle(brand.primary)
             }

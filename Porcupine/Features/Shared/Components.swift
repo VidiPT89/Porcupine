@@ -54,6 +54,8 @@ struct BigButton: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     let title: String
+    /// A smaller line under the title, saying where the button leads.
+    var subtitle: String?
     var icon: String?
     var kind = Kind.secondary
     var identifier: String?
@@ -68,14 +70,23 @@ struct BigButton: View {
         } label: {
             HStack(spacing: 10) {
                 if let icon { Image(systemName: icon).font(.system(.title3, design: .rounded).weight(.bold)) }
-                Text(verbatim: title)
-                    .font(.system(primary ? .title2 : .title3, design: .rounded).weight(.heavy))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
+                VStack(spacing: 1) {
+                    Text(verbatim: title)
+                        .font(.system(primary ? .title2 : .title3, design: .rounded).weight(.heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    if let subtitle {
+                        Text(verbatim: subtitle)
+                            .font(.system(.footnote, design: .rounded).weight(.semibold))
+                            .opacity(0.85)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
             }
             .foregroundStyle(primary ? brand.onPrimary : brand.text)
             .padding(.horizontal, 22)
-            .padding(.vertical, primary ? 16 : 12)
+            .padding(.vertical, primary ? (subtitle == nil ? 16 : 11) : 12)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(RaisedStyle(shape: RoundedRectangle(cornerRadius: 18, style: .continuous),
@@ -212,5 +223,46 @@ struct SparkIcon: View {
         Image(systemName: found ? "sparkle" : "circle.dotted")
             .font(.system(size: size, weight: .bold))
             .foregroundStyle(found ? brand.accent : brand.secondaryText.opacity(0.6))
+    }
+}
+
+/// A thin bar that fills with progress.
+struct ProgressBar: View {
+    @Environment(\.colorScheme) private var scheme
+    let fraction: Double
+    var width: CGFloat = 70
+
+    var body: some View {
+        let brand = Brand(dark: scheme == .dark)
+        Capsule().fill(brand.secondaryText.opacity(0.25))
+            .frame(width: width, height: 6)
+            .overlay(alignment: .leading) {
+                Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFD27A), brand.accent], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(fraction > 0 ? 6 : 0, width * min(1, max(0, fraction))), height: 6)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// A medal in its own metal. The symbol changes with the medal too, so it never relies on colour alone.
+struct MedalIcon: View {
+    let medal: Medal
+    var size: CGFloat = 18
+
+    var body: some View {
+        Image(systemName: medal == .amber ? "medal.star.fill" : "medal.fill")
+            .font(.system(size: size, weight: .bold))
+            .foregroundStyle(color)
+            .accessibilityHidden(true)
+    }
+
+    private var color: Color {
+        switch medal {
+        case .none: return .clear
+        case .bronze: return Color(hex: 0xB9713A)
+        case .silver: return Color(hex: 0x9AA4AE)
+        case .gold: return Color(hex: 0xE2B01C)
+        case .amber: return Color(hex: 0xF07F1B)
+        }
     }
 }

@@ -100,6 +100,19 @@ final class AppModel {
         if arguments.contains("-allDone") {
             for info in LevelCatalog.levels { save.levels[info.id, default: LevelRecord()].completed = true }
         }
+        // A save part of the way through the adventure, with every kind of medal, for checking layouts.
+        if arguments.contains("-demo") {
+            for (i, info) in LevelCatalog.levels.prefix(8).enumerated() {
+                var r = LevelRecord()
+                r.completed = true
+                r.bestTime = 24.31 + Double(i) * 7.77
+                r.sparks = [true, i % 2 == 0, i % 3 == 0]
+                r.beatTime = i % 2 == 1
+                r.medal = Medal(rawValue: 4 - i % 5) ?? .none
+                save.levels[info.id] = r
+            }
+            save.achievements = Achievements.all.prefix(5).map(\.id)
+        }
         // Opens straight on a screen, for checking layouts: -route home | map | settings | game:<level id>.
         if let i = arguments.firstIndex(of: "-route"), i + 1 < arguments.count {
             let value = arguments[i + 1]
